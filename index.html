@@ -1189,10 +1189,32 @@ const fail=t=>{msg=t;const e=$('#err');if(e){e.textContent=t;e.scrollIntoView({b
 const wrong=q=>{const e=$(q);e.setAttribute('aria-invalid',true);e.focus()};
 
 // ---------- spelet ----------
-function mix(code){
- let h=7;for(const c of code)h=Math.imul(h,31)+c.charCodeAt(0)|0;
- const rnd=()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,h|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
- const a=[...SONGS];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a;
+// äkta slump från mobilen: ett heltal under n, lika stor chans för alla
+function dice(n){
+ const m=2**32-2**32%n,b=new Uint32Array(1);
+ do crypto.getRandomValues(b);while(b[0]>=m);
+ return b[0]%n;
+}
+const shake=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=dice(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// mobilen minns vilka låtar som hörts, äldst först, även mellan spelen
+const HEARD='latlinjen-horda';
+const heardList=()=>{const h=load(HEARD);return Array.isArray(h)?h:[]};
+let noted=new Set(),notedIn=null;
+function remember(){
+ if(!S||!S.cur)return;
+ const game=S.p; // nytt spel eller omladdning: börja om med vad som redan är antecknat
+ if(!P&&notedIn!==game||P&&notedIn!==S.gid){noted=new Set();notedIn=P?S.gid:game}
+ const add=[...S.p.flatMap(p=>p.c),S.cur].map(s=>s.k).filter(k=>!noted.has(k));
+ if(!add.length)return;
+ add.forEach(k=>noted.add(k));
+ store(HEARD,[...heardList().filter(k=>!add.includes(k)),...add]);
+}
+// leken: först alla ohörda låtar i slumpad ordning, sedan de som var längst sedan. Dras bakifrån.
+function mix(){
+ const h=heardList(),at=new Map(h.map((k,i)=>[k,i])),out=shake(SONGS.filter(s=>!at.has(s.k)));
+ const old=SONGS.filter(s=>at.has(s.k)).sort((a,b)=>at.get(a.k)-at.get(b.k));
+ for(let i=0;i<old.length;i+=60)out.push(...shake(old.slice(i,i+60)));
+ return out.reverse();
 }
 // en mobil: första spelaren är DJ och håller i mobilen. own1 = det är DJ:ns egen tur
 // i ett party är det bara den som har tur som gissar, och bara hosten (DJ) som spelar låten
@@ -1200,7 +1222,7 @@ const mine=()=>!P||S.p[S.t].id===P.me,own1=()=>P?mine()&&dj():S.t==0,dj=()=>!P||
 function take(){
  if(!S.deck.length){
   const held=S.p.flatMap(p=>p.c.map(id)).concat(S.cur?id(S.cur):[]);
-  S.deck=mix(String(Math.random())).filter(s=>!held.includes(id(s)));
+  S.deck=mix().filter(s=>!held.includes(id(s)));
  }
  return S.deck.pop();
 }
@@ -1285,6 +1307,7 @@ function finish(){
 }
 let last='',dealt='';
 function render(){
+ remember();
  const view=S?'game':P?P.on?'lobby':'wait':'home';
  document.body.className=S?'':P?'home lobby':'home';
  delete app.dataset.wipe;
@@ -1690,7 +1713,7 @@ function lobbyRender(){
 }
 function begin(){
  const who=crew();if(who.length<2)return false;
- S={gid:rnd(),rev:P.base,p:who.map(i=>({id:i,n:nameOf(i),c:[],b:1,l:0,m:0})),t:0,goal:+P.d.goal||10,time:+P.d.time||0,year:P.d.year!==false,deck:mix(rnd()),pend:[],win:null,ev:null};
+ S={gid:rnd(),rev:P.base,p:who.map(i=>({id:i,n:nameOf(i),c:[],b:1,l:0,m:0})),t:0,goal:+P.d.goal||10,time:+P.d.time||0,year:P.d.year!==false,deck:mix(),pend:[],win:null,ev:null};
  S.p.forEach(p=>p.c.push(take()));draw();return true;
 }
 function enlist(){ // den som joinat mitt i kommer med vid nästa turbyte
@@ -1772,7 +1795,7 @@ app.onclick=async ev=>{
  if(a=='start'){
   SND.start();$('.deck').classList.add('on');
   return wipe(()=>{
-   S={p:cfg.names.map((x,i)=>({n:x.trim()||'Spelare '+(i+1),c:[],b:1,l:0})),t:0,goal:cfg.goal,time:cfg.timer?cfg.min*60:0,deck:mix(String(Math.random())),pend:[],win:null};
+   S={p:cfg.names.map((x,i)=>({n:x.trim()||'Spelare '+(i+1),c:[],b:1,l:0})),t:0,goal:cfg.goal,time:cfg.timer?cfg.min*60:0,deck:mix(),pend:[],win:null};
    S.p.forEach(p=>p.c.push(take()));draw();moved();
   },b.getBoundingClientRect());
  }
