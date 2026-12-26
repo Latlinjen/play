@@ -8,6 +8,9 @@
 <meta property="og:title" content="Låtlinjen">
 <meta property="og:description" content="Lyssna på låten, gissa året och bygg din tidslinje.">
 <meta name="theme-color" content="#cc1f68">
+<link rel="apple-touch-icon" href="ikon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="ikon.png">
+<meta name="apple-mobile-web-app-title" content="Låtlinjen">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2315101f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffd23f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2315101f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
@@ -698,7 +701,107 @@ const SONGS=`1957 Elvis Presley|Jailhouse Rock|4gphxUgq0JSFv2BCLhNDiE
 2021 Doja Cat|Kiss Me More|3DarAbFujv6eYNliUTyqtz
 2022 SZA|Kill Bill|3OHfY25tqY28d16oZczHc8
 2024 ROSÉ & Bruno Mars|APT.|4wJ5Qq0jBN4ajy7ouZIV1c
-1980 Gyllene Tider|När vi två blir en|2EKzS2s2VKnbQ7jxyk2WHi`.split('\n').map(r=>{const[a,t,k]=r.slice(5).split('|');return{y:+r.slice(0,4),a,t,k}});
+1980 Gyllene Tider|När vi två blir en|2EKzS2s2VKnbQ7jxyk2WHi
+1994 The Notorious B.I.G.|Juicy|2AP7m2dBb8ULTx4Gc1rdMc
+2012 Macklemore & Ryan Lewis|Thrift Shop|7bYZBVrnRfqeaPbhRyEvK3
+2002 Missy Elliott|Work It|3jagJCUbdqhDSPuxP8cAqF
+2017 Cardi B|Bodak Yellow|6KBYefIoo7KydImq1uUQlL
+2018 Travis Scott|SICKO MODE|2xLMifQCjDGFmkHkpNLD9h
+2024 Beyoncé|Texas Hold ’Em|7wLShogStyDeZvL0a6daN5
+2021 Lil Nas X|MONTERO (Call Me By Your Name)|67BtfxlNbhBmCDR2L2l8qd
+2017 Ed Sheeran|Perfect|0tgVpDi06FyKpA1z0VMD4v
+2019 Dua Lipa|Don’t Start Now|2FlcxnvybdwpaMmMhaRtSN
+2024 Charli xcx|Apple|19RybK6XDbAVpcdxSbZL1o
+2023 Teddy Swims|Lose Control|17phhZDn6oGtzMe56NuWvj
+2023 Tate McRae|greedy|4kfSXPK13aXkLzuz02hCSC
+2022 Steve Lacy|Bad Habit|4k6Uh1HXdhtusDW5y8Gbvy
+2021 Måneskin|Zitti e buoni|776AftMmFFAWUIEAb3lHhw
+2024 Myles Smith|Stargazing|7hk9hVBgdKCbkQOnjxl8bC
+2022 David Guetta & Bebe Rexha|I’m Good (Blue)|4uUG5RXrOk84mYEfFvj3cK
+2022 RAYE|Escapism.|2VOZniNxFIDl8ydLltrMNb
+2023 Tyla|Water|0wYwXrgGrrU1idueX5A1wJ
+2024 sombr|back to friends|0FTmksd2dxiE5e3rWyJXs6
+2022 Djo|End of Beginning|3qhlB30KknSejmIvZZLjOD
+2025 RAYE|Where Is My Husband!|55lijDD6OAjLFFUHU9tcDm
+2025 Zara Larsson|Midnight Sun|7N1GSHGlLwXY3lN5gv3QLV
+2023 Käärijä|Cha Cha Cha|5RX8T3EoTuXcybAxe6oPAw
+2017 Camila Cabello|Havana|1rfofaqEpACxVEHIZBJe6W
+2018 Ava Max|Sweet but Psycho|7DnAm9FOTWE3cUvso43HhI
+1965 Sonny & Cher|I Got You Babe|4SGBuq37Ol4HJr7pQqFMKa
+1967 Scott McKenzie|San Francisco (Be Sure to Wear Flowers in Your Hair)|6vcNJUWtUPB0hKC6VbZriY
+1968 Janis Joplin|Piece of My Heart|1xKQbqQtQWrtQS47fUJBtl
+1964 The Kinks|You Really Got Me|6tZdL3Zp8JgrfDbsSeSV1S
+1967 Sam & Dave|Soul Man|4eGHlplaq1ME8oetnTuFFf
+1971 America|A Horse with No Name|54eZmuggBFJbV7k248bTTt
+1972 Lou Reed|Walk on the Wild Side|5p3JunprHCxClJjOmcLV8G
+1976 Blue Öyster Cult|(Don’t Fear) The Reaper|5QTxFnGygVM4jFQiBovmRo
+1969 Led Zeppelin|Whole Lotta Love|0hCB0YR03f6AmQaHbwWDe8
+1977 David Bowie|Heroes|7Jh1bpe76CNTCgdgAdBw4Z
+1975 Pink Floyd|Wish You Were Here|6mFkJmJqdDVQ1REhVfGgd1
+1976 Boston|More Than a Feeling|1QEEqeFIZktqIpPI4jSVSF
+1978 Chic|Le Freak|4qL9VYPB4XwJKAOq4xn2Mh
+1977 Talking Heads|Psycho Killer|7dSCxR4LqkmxoBrq9MzVSD
+1977 Baccara|Yes Sir, I Can Boogie|2LScqpywMqGcnum6nNaxXX
+1981 Kim Wilde|Kids in America|3LaHsdzzmvhx6TJedpomVy
+1982 Duran Duran|Hungry Like the Wolf|39lSeqnyjZJejRuaREfyLL
+1983 ZZ Top|Gimme All Your Lovin’|29uKzagduhFDTWPCjqaGOg
+1984 Laura Branigan|Self Control|6JNJERZGJwDVgkmbohBw7u
+1984 Dead or Alive|You Spin Me Round (Like a Record)|1ChulFMnwxoD74Me8eX2TU
+1986 The Smiths|There Is a Light That Never Goes Out|0WQiDwKJclirSYG9v5tayI
+1985 Modern Talking|Cheri Cheri Lady|2aEuA8PSqLa17Y4hKPj5rr
+1985 Falco|Rock Me Amadeus|0DfG1ltJnZyq4Tx3ZLL7ZU
+1986 Prince|Kiss|62LJFaYihsdVrrkgUOJC05
+1989 Alannah Myles|Black Velvet|1KU5EHSz04JhGg3rReGJ0N
+1989 The B-52’s|Love Shack|4W4wYHtsrgDiivRASVOINL
+1989 Depeche Mode|Personal Jesus|2wUlYDGGXlSvm2NkGj0Qio
+1975 Björn Skifs|Michelangelo|7aleO65wxmrijCugl55XJz
+1979 Gyllene Tider|Flickorna på TV2|0j9aigyo7QgCMitnZUuMnS
+1986 Style|Dover-Calais|6eWs5GR8iLbolcOjj3gKjx
+1987 Lena Philipsson|Dansa i neon|0jZ4fre462hosE6k5EgRVS
+1990 Niklas Strömstedt|Om|3tgDP0BTRP10i4HkLlAER3
+1989 Jakob Hellman|Vara vänner|6a41rCqZhb2W6rpMolDR08
+1989 Di Leva|Vi har bara varandra|0umzToghfA6IPbRLY17ref
+1997 Robyn|Show Me Love|6SluaPiV04KOaRTOIScoff
+1998 Meja|All ’Bout the Money|72qwRwnHNGCnn8sFlVOwr4
+1997 Kent|Utan dina andetag|5eJ314ozT4CTPlyjdsGq78
+2003 Fame|Give Me Your Love|2B60fzEh2F9Ds6xFtV8LWd
+2002 Afro-dite|Never Let It Go|28ihA2Fp5zRmcmi8hpfWiC
+2003 José González|Heartbeats|5ibNaVO251Pb2c0Wdl00gG
+2011 Lykke Li|I Follow Rivers|3DsDDXmMtucnf7Etgr0n7x
+2011 Danny Saucedo|In the Club|3GbgOBpbw71zpy7lCnU6N6
+2010 Eric Saade|Manboy|4ut7uc5pTPixey8zomS5Ah
+2014 Ace Wilder|Busy Doin’ Nothin’|1zSXQIah3KQsjvo5sRNRq7
+2016 Samir & Viktor|Bada nakna|68jkh9nqSjpmRtkkA9f0ld
+2012 First Aid Kit|Emmylou|22auw1DYQlYh5XgKv5FtNx
+2020 Dotter|Bulletproof|4RcEx6TvICENelSh3O7gvu
+2005 Darin|Money for Nothing|1T07rPx6ExdL8UFyxVkPNC
+1991 Pearl Jam|Alive|1L94M3KIu7QluZe63g64rv
+1993 Crash Test Dummies|Mmm Mmm Mmm Mmm|76nvqWPFucUra1xCkN1tnD
+1993 Culture Beat|Mr. Vain|2rTYgHxgcndkUrRoU7x0Sv
+1993 Corona|The Rhythm of the Night|5UCPOJs8VJARoIX6acKRuJ
+1995 Björk|It’s Oh So Quiet|45Ok4AREEWfPIBZ4ylCXK7
+1996 Jamiroquai|Virtual Insanity|24SUWisv2lYQiB3bVpE1sn
+1997 Radiohead|No Surprises|10nyNJ6zNy2YVYLrcwLccB
+1997 Savage Garden|Truly Madly Deeply|013AWvizllIUEC2FOBzOnh
+1998 The Goo Goo Dolls|Iris|6Qyc6fS4DsZjB2mRW9DsQs
+1998 Stardust|Music Sounds Better with You|303ccTay2FiDTZ9fZ2AdBt
+1999 Destiny’s Child|Say My Name|7H6ev70Weq6DdpZyyTmUXk
+2000 Daft Punk|One More Time|0DiWol3AO6WpXZgp0goxAV
+2000 Linkin Park|In the End|60a0Rd6pjrkxjPbaKzXjfq
+2000 Anastacia|I’m Outta Love|77vCn7iUHH8KAOqdOe1XjY
+2001 The Strokes|Last Nite|7kzKAuUzOITUauHAhoMoxA
+2001 Alicia Keys|Fallin’|0KQx6HOpJueiSkztcS0r7D
+2003 Dido|White Flag|6si71supnBUhddjR2FJc2L
+2004 Kelly Clarkson|Since U Been Gone|6JY1IdkZGeIcPegKxjSKeb
+2005 Daniel Powter|Bad Day|0mUyMawtxj1CJ76kn9gIZK
+2006 My Chemical Romance|Welcome to the Black Parade|5wQnmLuC1W7ATsArWACrgW
+2007 Leona Lewis|Bleeding Love|7wZUrN8oemZfsEd1CGkbXE
+2005 Coldplay|Fix You|7LVHVU3tWfcxj5aiPFEW4Q
+2011 fun.|We Are Young|5rgy6ghBq1eRApCkeUdJXf
+2012 Passenger|Let Her Go|5kWcIgj5CszKQBB0Lg7sGY
+2012 Tom Odell|Another Love|3JvKfv6T31zO0ini8iNItO
+2013 Vance Joy|Riptide|7yq4Qj7cqayVTp3FF9CWbm
+2015 Alan Walker|Faded|7gHs73wELdeycvS48JfIos`.split('\n').map(r=>{const[a,t,k]=r.slice(5).split('|');return{y:+r.slice(0,4),a,t,k}});
 const $=s=>document.querySelector(s),app=$('#app'),pop=$('#pop'),pass=$('#pass'),KEY='latlinjen2',MENU='latlinjen-meny',PKEY='latlinjen-party',MAX=8;
 const id=c=>c.a+'|'+c.t,BY=new Map(SONGS.map(s=>[id(s),s]));
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -729,7 +832,7 @@ function okTitle(g,t){
  const v=[t,t.replace(/\(.*?\)/g,''),t.replace(/, Part.*/,''),...[...t.matchAll(/\((.*?)\)/g)].map(m=>m[1])].map(norm);
  return v.some(x=>x&&(near(g,x)||x.length>9&&g.includes(x)));
 }
-const AKA={'Mark Ronson':['Bruno Mars'],'ROSÉ & Bruno Mars':['Bruno Mars','Rosé'],'David Guetta':['Sia'],'Wiz Khalifa':['Charlie Puth'],'Clean Bandit':['Jess Glynne'],'Santana':['Rob Thomas'],'Charlotte Nilsson':['Charlotte Perrelli'],'September':['Petra Marklund'],'Petra Marklund':['September'],'Carola':['Carola Häggkvist'],'Gnarls Barkley':['CeeLo Green'],'Eurythmics':['Annie Lennox'],'Fugees':['Lauryn Hill'],'Twenty One Pilots':['21 Pilots'],'Red Hot Chili Peppers':['RHCP'],'Rage Against the Machine':['RATM'],'System of a Down':['SOAD']};
+const AKA={'Mark Ronson':['Bruno Mars'],'ROSÉ & Bruno Mars':['Bruno Mars','Rosé'],'David Guetta':['Sia'],'Wiz Khalifa':['Charlie Puth'],'Clean Bandit':['Jess Glynne'],'Santana':['Rob Thomas'],'Charlotte Nilsson':['Charlotte Perrelli'],'September':['Petra Marklund'],'Petra Marklund':['September'],'Carola':['Carola Häggkvist'],'Gnarls Barkley':['CeeLo Green'],'Eurythmics':['Annie Lennox'],'Fugees':['Lauryn Hill'],'Twenty One Pilots':['21 Pilots'],'Red Hot Chili Peppers':['RHCP'],'Rage Against the Machine':['RATM'],'System of a Down':['SOAD'],'Macklemore & Ryan Lewis':['Macklemore'],'The Notorious B.I.G.':['Biggie','Biggie Smalls'],'Sonny & Cher':['Cher'],'Janis Joplin':['Big Brother and the Holding Company'],'Danny Saucedo':['Danny'],'Di Leva':['Thomas Di Leva'],'fun.':['fun'],'Charli xcx':['Charli']};
 function okArtist(g,a){
  g=norm(g);if(!g)return false;
  const parts=a.split(' & '),v=[a,...(AKA[a]||[])];
