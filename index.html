@@ -208,12 +208,139 @@ span.slot:not(.on){opacity:.55}
 .pop button:not(.main){width:100%;margin-top:8px}
 a.main{text-decoration:none;font-weight:600;border-radius:14px;padding:13px 16px}
 #net{position:fixed;z-index:9;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:0;padding:10px 18px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:600;font-size:.9rem;white-space:nowrap;transform:translateX(-50%)}
+
+/* ---------- skärmen som göms medan en kompis startar låten ---------- */
+button.vinyl{padding:0;border:0;background:none}
+#pass{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;box-shadow:none;color:#fff;background:#160d2ab3;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5)}
+#pass::backdrop{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#pass[open]{display:grid;place-items:center;animation:veil .45s ease-out}
+@keyframes veil{from{opacity:0;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+.veil{width:min(340px,calc(100vw - 48px));padding:calc(20px + var(--safe)) 0 20px}
+.veil h2{margin:26px 0 8px;font-size:1.65rem;line-height:1.15;font-weight:800;text-wrap:balance}
+.veil p{margin:0 auto 30px;max-width:19em;color:#ffffffd9}
+.veil .go{display:grid;place-items:center;margin:0;text-decoration:none;animation:up .5s .16s backwards cubic-bezier(.2,1.4,.4,1)}
+.veil .quiet{min-height:44px;margin-top:10px;color:#fff}
+.give{display:block;width:min(320px,100%);margin:0 auto;overflow:visible;fill:none;stroke-linecap:round}
+.give g{animation:3.2s .35s infinite both cubic-bezier(.5,0,.25,1)}
+.give .me{animation-name:giveL}.give .ph{animation-name:giveP}.give .you{animation-name:giveR}
+/* den ena räcker fram mobilen, den andra tar den */
+@keyframes giveL{0%{transform:translateX(-46px)}34%,50%{transform:none}76%,94%{transform:translateX(-96px)}100%{transform:translateX(-96px)}}
+@keyframes giveP{0%{transform:translateX(-46px)}34%,50%{transform:none}76%,94%{transform:translateX(46px)}100%{transform:translateX(46px)}}
+@keyframes giveR{0%{transform:translateX(96px)}34%,50%{transform:none}76%,94%{transform:translateX(46px)}100%{transform:translateX(46px)}}
+.give .all{animation:giveAll 3.2s .35s infinite both linear}
+@keyframes giveAll{0%{opacity:0}7%,93%{opacity:1}100%{opacity:0}}
+
+/* ---------- spelregler och dela, i startmenyn ---------- */
+.rules{margin-top:30px;border-radius:24px;background:var(--panel);overflow:hidden}
+.rules>button{display:flex;align-items:center;gap:14px;width:100%;padding:14px 18px 14px 16px;border:0;border-radius:24px;background:none;text-align:left}
+.rules>button:active{transform:none}
+.rules>button>span:not(.q){flex:1;font-weight:500;font-size:.9rem;color:var(--mut)}
+.rules>button b{display:block;color:var(--fg);font-size:1.05rem;font-weight:800}
+.q{position:relative;flex:none;width:52px;height:60px}
+.q i{position:absolute;left:8px;top:4px;display:grid;place-items:center;width:38px;height:52px;border-radius:9px;color:#fff;font:800 1.3rem Unbounded,system-ui,sans-serif;background:linear-gradient(160deg,hsl(var(--h) 70% 46%),hsl(calc(var(--h) + 35) 70% 30%));transform:rotate(var(--r));transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.rules.open .q i{transform:translateX(var(--x)) rotate(calc(var(--r)*1.7))}
+.plus{flex:none;width:22px;height:22px;stroke:var(--acc);stroke-width:4;stroke-linecap:round;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.rules.open .plus{transform:rotate(135deg)}
+.roll{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .75s cubic-bezier(.3,.9,.25,1),visibility 0s .75s}
+.rules.open .roll{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
+.roll>div{overflow:hidden}
+.roll .in-pad{padding:4px 18px 22px}
+.roll h3{margin:24px 0 12px;font:800 1rem Unbounded,system-ui,sans-serif}
+.roll p,.roll li{margin:0;color:var(--mut);line-height:1.5}
+.roll .lead{color:var(--fg);font-size:1.06rem;font-weight:500}
+.roll strong{color:var(--fg);font-weight:700}
+.r{opacity:0;transform:translateY(26px);transition:opacity .5s ease-out,transform .65s cubic-bezier(.2,1.2,.35,1)}
+.r.see{opacity:1;transform:none}
+.steps{position:relative;display:grid;gap:18px;margin:0;padding:0;list-style:none}
+.steps li:not(:last-child)::before{content:"";position:absolute;left:21px;top:30px;bottom:-40px;width:4px;background:var(--line);transform:scaleY(0);transform-origin:top;transition:transform .6s .3s cubic-bezier(.3,.7,.3,1)}
+.steps li.see::before{transform:none!important}
+.steps li{position:relative;display:flex;gap:14px}
+.steps li>b{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:46px;height:58px;border-radius:11px;color:#fff;font-weight:800;font-size:1.25rem;background:linear-gradient(160deg,hsl(var(--h) 70% 46%),hsl(calc(var(--h) + 35) 70% 30%));transform:rotate(-14deg) scale(.6);transition:transform .7s .08s cubic-bezier(.3,1.7,.5,1)}
+.steps li.see>b{transform:rotate(var(--r))}
+.roll li strong,.coins strong{display:block;font-size:1.02rem}
+.coins{display:grid;gap:16px}
+.coins>div{display:flex;gap:14px;align-items:flex-start}
+.coins .coin{flex:none;margin:0;transform:rotateY(-540deg) scale(.4);transition:transform 1.1s cubic-bezier(.2,.9,.3,1)}
+.coins .see .coin{transform:none}
+.bits{display:grid;gap:9px;margin:0;padding:0 0 0 1.1em}
+.bits li::marker{color:var(--acc)}
+.shareit{display:flex;align-items:center;gap:14px;margin-top:14px;padding:10px 10px 10px 18px;border-radius:24px;background:var(--panel)}
+.shareit p{flex:1;margin:0;font-size:.9rem;line-height:1.35}
+.shareit button{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:10px 16px;border:0;border-radius:16px;background:var(--fg);color:var(--bg)}
+.shareit svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:860px){.home .deck{position:sticky;top:0;height:100vh}}
+
+/* ---------- övergångar ---------- */
+/* reglaget En mobil / Party glider */
+.seg::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc(50% - 7px);border-radius:15px;background:var(--fg);transition:transform .42s cubic-bezier(.3,1.3,.45,1)}
+.seg:has([data-mode="1"][aria-pressed=true])::before{transform:translateX(calc(100% + 4px))}
+.seg button{position:relative}
+.seg [aria-pressed=true]{background:none}
+/* menyn byter innehåll: åt sidan mellan lägen, uppåt mellan joina och skapa */
+.from-r>*,.from-l>*,.from-b>*:not(.opts){animation:side .42s backwards cubic-bezier(.2,1,.3,1);animation-delay:calc(var(--i,0)*45ms)}
+.from-r>*{--dx:56px}.from-l>*{--dx:-56px}.from-b>*{--dy:34px}
+@keyframes side{from{opacity:0;transform:translate(var(--dx,0),var(--dy,0))}}
+:is(.from-r,.from-l,.from-b,.fresh .set)>:nth-child(2){--i:1}
+:is(.from-r,.from-l,.from-b,.fresh .set)>:nth-child(3){--i:2}
+:is(.from-r,.from-l,.from-b,.fresh .set)>:nth-child(4){--i:3}
+:is(.from-r,.from-l,.from-b,.fresh .set)>:nth-child(n+5){--i:4}
+:is(.from-r,.from-b) .pin b{animation:deal .5s backwards cubic-bezier(.2,1.5,.4,1);animation-delay:calc(.1s + var(--n)*60ms)}
+/* meny och lobby kommer in */
+.fresh .set>*{animation:rise .55s backwards cubic-bezier(.2,1,.3,1);animation-delay:calc(var(--wait,0s) + var(--i,0)*55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(38px)}}
+.fresh .fan b{animation:fan .6s backwards cubic-bezier(.25,1.45,.45,1);animation-delay:calc(var(--wait,0s) + var(--n)*70ms)}
+@keyframes fan{from{transform:translateY(120px) rotate(0)}}
+.fresh .set .tiles{animation:none}
+.fresh .tiles b{animation:code .6s backwards cubic-bezier(.25,1.4,.45,1);animation-delay:calc(var(--n)*85ms)}
+@keyframes code{from{opacity:0;transform:translateY(-120px) rotate(-28deg)}}
+/* i spelet: skivan rullar in och resten följer efter */
+.play-pad>.vinyl{animation:rollin .65s backwards cubic-bezier(.2,1.08,.35,1)}
+@keyframes rollin{from{transform:translateX(75vw) rotate(320deg)}}
+.play-pad>h2:not(.yours){animation:side .4s backwards cubic-bezier(.2,1,.3,1);--dx:-28px}
+.play-pad>:is(.eq,p,.toast,.guess,#tl,.main,.mine,.row:not(#chips)){animation:soft .45s .06s backwards cubic-bezier(.2,1,.3,1)}
+.play-pad>:is(#tl,.main){animation-delay:.14s}
+.play-pad>:is(.mine,.foot,.row:not(#chips)){animation-delay:.2s}
+@keyframes soft{from{opacity:0;transform:translateY(18px)}}
+.play-pad[data-wipe]>.vinyl{animation:none}
+.chip{transition:border-color .3s,box-shadow .3s}
+.eq i{transition:height .3s}
+.vinyl.drop{animation:drop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{30%{transform:scale(.93)}}
+/* vinsten */
+#app>h1{animation:win .8s backwards cubic-bezier(.2,1.6,.4,1)}
+@keyframes win{from{opacity:0;transform:scale(.3) rotate(-8deg)}}
+.rank li{animation:side .5s backwards cubic-bezier(.2,1.1,.35,1);animation-delay:calc(.25s + var(--n)*.11s);--dx:-70px}
+/* popuper försvinner mjukt */
+dialog{position:fixed;inset:0;margin:auto;z-index:20;opacity:0;transform:translateY(24px) scale(.95);transition:opacity .2s,transform .2s,overlay .2s allow-discrete,display .2s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+dialog::backdrop{opacity:0;transition:opacity .2s,overlay .2s allow-discrete,display .2s allow-discrete}
+dialog[open]::backdrop{opacity:1;animation:dim .25s}
+@keyframes dim{from{opacity:0}}
+#pass{margin:0;place-items:center;transform:none;transition-duration:.28s}
+#net:not([hidden]){animation:netin .35s cubic-bezier(.2,1.3,.4,1)}
+@keyframes netin{from{transform:translate(-50%,70px)}}
+/* skivan som sveper över skärmen när en omgång startar */
+#wipe{position:fixed;inset:0;z-index:15;overflow:hidden;pointer-events:none;background:#cc1f68}
+#wipe[hidden]{display:none}
+#wipe i{position:absolute;left:0;top:0;width:180px;height:180px;margin:-90px;border-radius:50%;background:radial-gradient(circle,var(--sun) 0 23%,transparent 24%),conic-gradient(transparent,#fff3,transparent 25% 50%,#fff3,transparent 75%),repeating-radial-gradient(circle,#15101f 0 3px,#322a45 4px 5px)}
+dialog:not([open]){pointer-events:none}
+.pl .tag{margin-right:4px}
+.djnote{margin:10px 4px 0;font-size:.9rem}
+/* tummen släpper och greppar */
+.give .th{transform-origin:78px 126px}
+.give .me .th{animation-name:letgo}.give .you .th{animation-name:grab}
+@keyframes letgo{0%,48%{transform:none}60%,100%{transform:rotate(-30deg)}}
+@keyframes grab{0%,24%{transform:rotate(-30deg)}37%,100%{transform:none}}
+#pass{overflow:hidden}
+@media(max-height:560px){#pass{overflow:hidden auto}.give{overflow:hidden;width:150px}.veil{padding:8px 0}.veil h2{margin-top:8px}.veil p{margin-bottom:14px;max-width:none}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <dialog id="pop" aria-labelledby="pop-h"></dialog>
+<dialog id="pass" aria-labelledby="pass-h"></dialog>
+<div id="wipe" aria-hidden="true" hidden><i></i></div>
 <p id="net" role="status" hidden>Ingen uppkoppling, försöker igen</p>
 <script>
 // År Artist|Titel|Spotify-låtens id. Alla låtar har en låtlänk, så att de öppnas direkt i Spotify.
@@ -462,7 +589,7 @@ const SONGS=`1957 Elvis Presley|Jailhouse Rock|4gphxUgq0JSFv2BCLhNDiE
 2022 SZA|Kill Bill|3OHfY25tqY28d16oZczHc8
 2024 ROSÉ & Bruno Mars|APT.|4wJ5Qq0jBN4ajy7ouZIV1c
 1980 Gyllene Tider|När vi två blir en|2EKzS2s2VKnbQ7jxyk2WHi`.split('\n').map(r=>{const[a,t,k]=r.slice(5).split('|');return{y:+r.slice(0,4),a,t,k}});
-const $=s=>document.querySelector(s),app=$('#app'),pop=$('#pop'),KEY='latlinjen2',MENU='latlinjen-meny',PKEY='latlinjen-party',MAX=8;
+const $=s=>document.querySelector(s),app=$('#app'),pop=$('#pop'),pass=$('#pass'),KEY='latlinjen2',MENU='latlinjen-meny',PKEY='latlinjen-party',MAX=8;
 const id=c=>c.a+'|'+c.t,BY=new Map(SONGS.map(s=>[id(s),s]));
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const store=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
@@ -504,8 +631,9 @@ function okArtist(g,a){
 let ac;
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 // hostens mobil är tyst medan den spelar låten åt någon annan
+const hush=()=>P&&S&&S.win==null&&S.heard&&dj()&&!mine();
 function tone(f,at,len,type='sine',vol=.18,to){
- if(P&&S&&S.win==null&&S.heard&&dj()&&!mine())return;
+ if(hush())return;
  try{
   ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});
   const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
@@ -514,13 +642,40 @@ function tone(f,at,len,type='sine',vol=.18,to){
   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05);
  }catch(e){}
 }
+// kort brus: nålen mot skivan, svep och klick
+let hiss;
+function noise(at,len,f,vol,to,q=.8){
+ if(hush())return;
+ try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});
+  if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime+at;
+  s.buffer=hiss;s.loop=true;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);if(to)b.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*.3);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  s.connect(b).connect(g).connect(ac.destination);s.start(t,Math.random()*.5);s.stop(t+len+.03);
+ }catch(e){}
+}
+// mobilen släpper bara fram ljud efter första trycket
+const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume().catch(()=>{})}catch(e){}};
+['pointerdown','touchend'].forEach(k=>addEventListener(k,unlock,{passive:true}));
 const SND={
+ // tysta småljud
+ tap(){tone(620,0,.05,'sine',.05,440)},
+ dial(v){tone(420+v*90,0,.045,'triangle',.05);noise(0,.025,3800,.03)},
+ slide(up){noise(0,.24,up?500:1900,.05,up?2200:480);tone(up?392:587,.03,.13,'sine',.045);tone(up?587:392,.12,.2,'sine',.045)},
+ pick(i){tone([392,494,587][i]||494,0,.16,'triangle',.06);tone(([392,494,587][i]||494)*2,.02,.1,'sine',.02)},
+ flip(on){tone(on?520:440,0,.07,'sine',.05);tone(on?780:310,.06,.1,'sine',.05)},
+ place(i){tone(330*2**(Math.min(i,10)/9),0,.11,'triangle',.06)},
+ needle(){tone(88,0,.17,'sine',.13,46);noise(.03,.07,2400,.05);[.13,.2,.29,.34,.46].forEach(t=>noise(t,.018,3000+Math.random()*2500,.035,0,3))},
+ code(){[0,1,2,3].forEach(i=>tone(392*2**(i/6),.08+i*.085,.13,'triangle',.05))},
  start(){tone(110,.35,.14,'square',.08,55);[392,523,659].forEach((f,i)=>tone(f,.5+i*.08,.3,'triangle',.12))},
  swap(){tone(220,0,.45,'sawtooth',.07,1500);[523,659,784,1047].forEach((f,i)=>tone(f,.3+i*.08,.35,'triangle'))},
  lock(){tone(170,.3,.16,'square',.14,60);tone(1900,.32,.09,'square',.05);[392,587,784,1175].forEach(f=>tone(f,.5,1.1,'sine',.09))},
  earn(){tone(988,0,.12,'triangle');tone(1319,.1,.5,'triangle')},
  good(){[523,659,784].forEach((f,i)=>tone(f,i*.09,.3,'triangle'))},
  bad(){tone(240,0,.5,'sawtooth',.09,80)},
+ veil(){tone(520,0,.18,'sine',.09,780);tone(780,.12,.3,'sine',.08)},
+ roll(){[392,494,587,784].forEach((f,i)=>tone(f,i*.07,.22,'triangle',.08))},
  turn(){[659,880,1175].forEach((f,i)=>tone(f,i*.11,.4,'triangle',.2))},
  key(n){tone(330*2**(n/6),0,.12,'triangle',.12)},
  tick(){tone(1200,0,.06,'square',.04)}
@@ -552,7 +707,7 @@ const first=(n,alt)=>esc([...n.trim()][0]||alt);
 const disc=(i,n,alt)=>`<span class="mini" style="--c:${COL[i%8]}" aria-hidden="true">${first(n,alt)}</span>`;
 const row=(i,attrs,n,alt,x='')=>`<li>${disc(i,n,alt)}<input ${attrs} value="${esc(n)}" maxlength="14" autocomplete="off" enterkeyhint="next">${x}</li>`;
 const TILE=['--h:212;--r:-5deg','--h:259;--r:2deg','--h:306;--r:-2deg','--h:353;--r:5deg'];
-const tiles=v=>TILE.map((s,i)=>`<b style="${s}" class="${v[i]?'full':i==v.length?'cur':''}" aria-hidden="true">${esc(v[i]||'')}</b>`).join('');
+const tiles=v=>TILE.map((s,i)=>`<b style="${s};--n:${i}" class="${v[i]?'full':i==v.length?'cur':''}" aria-hidden="true">${esc(v[i]||'')}</b>`).join('');
 const ARM='<svg class="arm" viewBox="0 0 140 200" aria-hidden="true"><circle cx="104" cy="36" r="31" fill="#8f1248"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M104 8v28L99 116 60 166" stroke="#f1eaff" stroke-width="8"/><path d="M104 2v12" stroke="#1d1333" stroke-width="18"/><path d="M62 163 47 183" stroke="#1d1333" stroke-width="17"/></g><circle cx="104" cy="36" r="17" fill="#f1eaff"/><circle cx="104" cy="36" r="7" fill="#1d1333"/></svg>';
 const GOAL=()=>`<section class="first"><h2>Först till</h2><div class="goals">${[5,7,10].map((n,i)=>`<button data-goal="${n}" aria-pressed="${n==cfg.goal}" style="--h:${[212,259,306][i]}"><b>${n}</b>kort</button>`).join('')}</div></section>
   <section id="time"><div class="head"><h2 id="time-h">Tid att gissa</h2><output id="mins" for="min"></output><button class="sw" data-a="timer" role="switch" aria-checked="${cfg.timer}" aria-label="Timer"></button></div>
@@ -560,7 +715,7 @@ const GOAL=()=>`<section class="first"><h2>Först till</h2><div class="goals">${
 let pin='',msg='';
 function form(){
  const err=`<p class="err" id="err" role="alert">${msg}</p>`,o=cfg.opt;
- if(!cfg.party)return `<section><h2>Spelare</h2><ul class="pl">${cfg.names.map((n,i)=>row(i,`id="p${i}" data-n="${i}" placeholder="Spelare ${i+1}" aria-label="Namn på spelare ${i+1}"`,n,i+1,cfg.names.length>2?`<button class="x" data-del="${i}" aria-label="Ta bort spelare ${i+1}">×</button>`:'')).join('')}</ul>
+ if(!cfg.party)return `<section><h2>Spelare</h2><ul class="pl">${cfg.names.map((n,i)=>row(i,`id="p${i}" data-n="${i}" placeholder="Spelare ${i+1}" aria-label="Namn på spelare ${i+1}"`,n,i+1,(i?'':'<span class="tag">DJ</span>')+(cfg.names.length>2?`<button class="x" data-del="${i}" aria-label="Ta bort spelare ${i+1}">×</button>`:''))).join('')}</ul><p class="djnote">DJ:n håller i mobilen och startar låtarna.</p>
   ${cfg.names.length<MAX?'<button class="add" data-a="add"><span aria-hidden="true">+</span>Lägg till spelare</button>':''}</section>${GOAL()}
   <button class="go" data-a="start">Starta spelet</button><p class="note">${SONGS.length} låtar som öppnas direkt i Spotify</p>`;
  const name=`<section><h2>Ditt namn</h2><ul class="pl">${row(o=='make'?0:1,'id="name" placeholder="Vad heter du?" aria-label="Ditt namn"',cfg.name,'?')}</ul></section>`;
@@ -571,11 +726,43 @@ function form(){
 }
 function home(){
  app.innerHTML=`<header class="deck"><h1>Låtlinjen</h1><p>Lyssna, gissa året och bygg din tidslinje.</p><div class="disc"></div>
-  <div class="fan" aria-hidden="true">${[1965,1977,2004].map((y,i)=>`<b style="--h:${hue(y)};--r:${i*9-9}deg;--y:${i==1?-6:3}px">${y}</b>`).join('')}</div>${ARM}</header>
+  <div class="fan" aria-hidden="true">${[1965,1977,2004].map((y,i)=>`<b style="--n:${i};--h:${hue(y)};--r:${i*9-9}deg;--y:${i==1?-6:3}px">${y}</b>`).join('')}</div>${ARM}</header>
  <div class="set">
   <div class="seg" role="group" aria-label="Spelläge"><button data-mode="" aria-pressed="${!cfg.party}">En mobil</button><button data-mode="1" aria-pressed="${cfg.party}">Party</button></div>
-  <div id="form">${form()}</div></div>`;
+  <div id="form">${form()}</div>${rules()}
+  <div class="shareit"><p>Tipsa en kompis!</p><button data-a="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span aria-live="polite">Dela spelet</span></button></div></div>`;
  time();
+}
+// spelreglerna: varje del rullar fram när den syns
+const step=(n,h,r,t,x)=>`<li class="r" style="--h:${h};--r:${r}deg"><b aria-hidden="true">${n}</b><div><strong>${t}</strong>${x}</div></li>`;
+const perk=(k,t,x)=>`<div class="r"><span class="coin ${k}">${ICON[k]}</span><p><strong>${t}</strong>${x}</p></div>`;
+const rules=()=>`<div class="rules"><button data-a="rules" aria-expanded="false" aria-controls="roll"><span class="q" aria-hidden="true"><i style="--h:212;--r:-13deg;--x:-7px"></i><i style="--h:306;--r:9deg;--x:7px">?</i></span><span><b>Så spelar du</b>Regler och polletter</span><svg class="plus" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v16M3 11h16"/></svg></button>
+ <div class="roll" id="roll" inert><div><div class="in-pad">
+  <p class="lead r">Lyssna på en hemlig låt och gissa när den kom ut. Lägg den på rätt plats i din tidslinje. Först till målet vinner.</p>
+  <h3 class="r">Din tur</h3>
+  <ol class="steps">${step(1,212,-4,'Lyssna','DJ:n startar låten. När det är DJ:ns egen tur gör en kompis det i stället.')}${step(2,259,3,'Placera','Tryck på ett + i tidslinjen, där du tror att låten hör hemma.')}${step(3,306,-3,'Chansa eller lås in','Rätt plats? Lås in kortet, eller chansa på en låt till. Gissar du fel förlorar du alla kort som inte är inlåsta.')}</ol>
+  <h3 class="r">Polletter</h3>
+  <div class="coins">${perk('swap','Bytespollett','Gissa rätt artist och låtnamn. Använd den för att byta bort en låt du inte kan. Alla börjar med en.')}${perk('lock','Säkringspollett','Gissa rätt artist, låtnamn och exakt årtal. Använd den för att låsa in dina kort mitt i en låt du inte kan.')}</div>
+  <h3 class="r">Bra att veta</h3>
+  <ul class="bits"><li class="r">Du behöver inte nämna featuring.</li><li class="r">Små stavfel är okej.</li><li class="r">Prickar du allt, med rätt plats, får du båda polletterna. Då låses korten in och turen går vidare.</li><li class="r">När tiden är ute räknas platsen du har valt.</li><li class="r">På en mobil är den första spelaren DJ.</li><li class="r">I ett party är hosten DJ, och musiken spelas bara på hostens mobil. Alla gissar på sin egen.</li></ul>
+  <h3 class="r">Så vinner du</h3>
+  <p class="r">Var först med att låsa in <strong style="display:inline">5, 7 eller 10 kort</strong>. Ni väljer målet innan ni startar.</p>
+ </div></div></div></div>`;
+let eye;
+function unroll(b){
+ const w=b.closest('.rules'),open=w.classList.toggle('open'),all=w.querySelectorAll('.r');
+ b.setAttribute('aria-expanded',open);$('#roll').inert=!open;
+ if(eye)eye.disconnect();
+ if(!open)return setTimeout(()=>{if(!w.classList.contains('open'))all.forEach(e=>e.classList.remove('see'))},750);
+ SND.roll();
+ eye=new IntersectionObserver(es=>es.filter(e=>e.isIntersecting).forEach((e,i)=>{e.target.style.transitionDelay=i*80+'ms';e.target.classList.add('see');eye.unobserve(e.target)}),{rootMargin:'0px 0px -6% 0px'});
+ all.forEach(e=>eye.observe(e));
+ // följer med ner medan reglerna rullas ut
+ const from=scrollY,to=from+w.getBoundingClientRect().top-14-(parseFloat(getComputedStyle(document.documentElement).paddingTop)||0),t0=performance.now();
+ if(calm)return scrollTo(0,to);
+ let stop=false;const quit=()=>{stop=true};['wheel','touchstart'].forEach(k=>addEventListener(k,quit,{once:true,passive:true}));
+ const go=t=>{const x=Math.min(1,(t-t0)/850);if(stop)return;scrollTo(0,from+(to-from)*(1-(1-x)**3));if(x<1)requestAnimationFrame(go)};
+ requestAnimationFrame(go);
 }
 function time(){
  const r=$('#min'),t=fmt(cfg.min*60);if(!r)return;
@@ -585,12 +772,24 @@ function time(){
 }
 function menu(b,d){
  const press=k=>app.querySelectorAll(`[data-${k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));
- const redo=()=>{$('#form').innerHTML=form();time()};
- if(d.goal){cfg.goal=+d.goal;press('goal')}
- else if(d.mode!==undefined){cfg.party=!!d.mode;msg='';press('mode');redo()}
- else if(d.opt){cfg.opt=d.opt;msg='';redo();$(d.opt=='join'?'#code':'#name').focus()}
- else if(d.a=='timer'){cfg.timer=!cfg.timer;b.setAttribute('aria-checked',cfg.timer);time()}
+ // cls: hur det nya innehållet kommer in. Det som ligger under glider till sin nya plats.
+ const redo=(cls='')=>{
+  const f=$('#form'),h=f.offsetHeight;f.className=cls;f.innerHTML=form();time();
+  const dy=h-f.offsetHeight;if(dy&&!calm)app.querySelectorAll('.rules,.shareit').forEach(e=>e.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,1,.3,1)'}));
+ };
+ if(d.goal){SND.pick([5,7,10].indexOf(+d.goal));cfg.goal=+d.goal;press('goal')}
+ else if(d.mode!==undefined){
+  if(cfg.party==!!d.mode)return;
+  SND.slide(!!d.mode);cfg.party=!!d.mode;msg='';press('mode');redo(cfg.party?'from-r':'from-l');
+ }
+ else if(d.opt){
+  const now=cfg.opt!=d.opt;SND.pick(d.opt=='join'?0:2);cfg.opt=d.opt;msg='';
+  if(now){press('opt');redo('from-b')}
+  $(d.opt=='join'?'#code':'#name').focus({preventScroll:true});
+ }
+ else if(d.a=='timer'){cfg.timer=!cfg.timer;SND.flip(cfg.timer);b.setAttribute('aria-checked',cfg.timer);time()}
  else{
+  SND.flip(!d.del);
   if(d.del)cfg.names.splice(+d.del,1);else cfg.names.push('');
   redo();
   if(d.del)$('.add').focus();else{const li=$('.pl li:last-child');li.classList.add('in');li.querySelector('input').focus()}
@@ -606,8 +805,9 @@ function mix(code){
  const rnd=()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,h|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
  const a=[...SONGS];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a;
 }
+// en mobil: första spelaren är DJ och håller i mobilen. own1 = det är DJ:ns egen tur
 // i ett party är det bara den som har tur som gissar, och bara hosten (DJ) som spelar låten
-const mine=()=>!P||S.p[S.t].id===P.me,dj=()=>!P||P.d.host===P.me;
+const mine=()=>!P||S.p[S.t].id===P.me,own1=()=>P?mine()&&dj():S.t==0,dj=()=>!P||P.d.host===P.me;
 function take(){
  if(!S.deck.length){
   const held=S.p.flatMap(p=>p.c.map(id)).concat(S.cur?id(S.cur):[]);
@@ -646,9 +846,10 @@ const chips=()=>S.p.map((x,i)=>{
 // texten under skivan beror på vem man är
 function cue(){
  const n=esc(S.p[S.t].n),h=S.heard;
- if(!P)return `${S.time?'Tryck på skivan, så öppnas låten och tiden startar.':'Tryck på skivan för att öppna låten.'} Låt en kompis trycka och dölja skärmen.`;
+ if(!P&&S.t){const d=esc(S.p[0].n);return h?`Låten spelas för ${n}. Avslöja inget, ${d}!`:`${d} är DJ. Tryck på skivan så spelas låten för ${n}.`}
+ if(!P)return h?'Låten spelas. Skriv din gissning här.':'Tryck på skivan och ge mobilen till en kompis, som startar låten.';
  if(!dj())return h?`Låten spelas på ${own(hostName())} mobil.`:`Väntar på att ${esc(hostName())} startar låten.`;
- if(mine())return h?'Låten spelas. Skriv din gissning här.':'Din egen låt! Låt en kompis trycka på skivan, så att du inte ser titeln i Spotify.';
+ if(mine())return h?'Låten spelas. Skriv din gissning här.':'Tryck på skivan och ge mobilen till en kompis, som startar låten.';
  return h?`Låten spelas för ${n}. Avslöja inget!`:({swap:`${n} bytte låt.`,more:`${n} chansar på en låt till.`}[S.why]||`Du är DJ åt ${n}.`)+' Tryck på skivan så spelas låten.';
 }
 const live=()=>[['a','Artist'],['t','Låtens namn'],['y','Årtal']].map(([k,l])=>`<div class="box"><small>${l}</small>${esc(S.g[k])||'…'}</div>`).join('');
@@ -666,7 +867,7 @@ function result(me){
 }
 function guess(me){
  const n=S.pend.length,h=S.heard,deck=dj(),cls=(P&&!me?'small ':'')+(h?'fast':P?(deck?'want':'still'):'');
- return (deck?`<a class="vinyl play ${cls}" target="_blank" rel="noopener" href="${link(S.cur)}" aria-label="Öppna låten i Spotify"><span>▶</span></a>`:`<div class="vinyl ${cls}"><span aria-hidden="true">♪</span></div>`)+
+ return (deck&&own1()?`<button class="vinyl ${cls}" data-a="pass" aria-label="Starta låten"><span>▶</span></button>`:deck?`<a class="vinyl play ${cls}" target="_blank" rel="noopener" href="${link(S.cur)}" aria-label="Öppna låten i Spotify"><span>▶</span></a>`:`<div class="vinyl ${cls}"><span aria-hidden="true">♪</span></div>`)+
   `<div class="eq ${h?'live':''}"><i></i><i></i><i></i><i></i><i></i></div><p id="cue">${cue()}</p>
   ${n?`<div class="toast">${kort(n)} på spel</div>`:''}`+
   (me?`<h2>Kan du låten?</h2>
@@ -678,7 +879,7 @@ function game(){
  const p=S.p[S.t],done=S.res!==null,me=mine(),my=P&&!me&&S.p.find(x=>x.id===P.me);
  return hud(p,done,me)+`<div class="row" id="chips">${chips()}</div>
   <h2 class="${P&&me?'yours':''}">${P&&me?'Din tur!':own(p.n)+' tur'}</h2>${done?result(me):guess(me)}
-  <h2>${me?'Din tidslinje':own(p.n)+' tidslinje'}</h2><div id="tl">${done?line(p):me?line(p,1):watchLine()}</div>
+  <h2>${P&&me?'Din tidslinje':own(p.n)+' tidslinje'}</h2><div id="tl">${done?line(p):me?line(p,1):watchLine()}</div>
   ${done||!me?'':`<button class="main" data-a="lock-in" ${S.sel===null?'disabled':''}>${S.sel===null?'Tryck på ett + ovan':'Svara: '+where(p.c,S.sel)}</button>`}`+
   (P?(my?`<div class="mine"><h2>Din tidslinje</h2><p>Du har ${my.b} bytes${my.b==1?'pollett':'polletter'} och ${my.l} säkrings${my.l==1?'pollett':'polletter'}.</p>${line(my,0,flash)}</div>`:me?'':'<div class="mine"><p>Du är med från och med nästa tur.</p></div>')+
     `<p class="foot">${esc(P.d.name)}, kod ${P.code}</p><div class="row">${dj()?(me?'':`<button data-a="skip">Hoppa över ${esc(p.n)}</button>`)+'<button data-a="out">Avsluta partyt</button>':'<button data-a="out">Lämna partyt</button>'}</div>`
@@ -688,21 +889,65 @@ function finish(){
  const p=S.p[S.win];
  if(!P)return `<h1>${esc(p.n)} vinner!</h1><p>${kort(p.c.length)} på tidslinjen</p>${line(p)}<button class="main" data-a="quit">Till startsidan</button>`;
  const rank=S.p.map((x,i)=>({x,i})).filter(o=>o.i==S.win||here(o.x.id)).sort((a,b)=>(b.i==S.win)-(a.i==S.win)||b.x.c.length-a.x.c.length);
- return `<h1>${p.id===P.me?'Du vinner!':esc(p.n)+' vinner!'}</h1><ol class="rank">${rank.map(o=>`<li>${disc(o.i,o.x.n,'?')}<span>${esc(o.x.n)}</span>${kort(o.x.c.length)}</li>`).join('')}</ol>
+ return `<h1>${p.id===P.me?'Du vinner!':esc(p.n)+' vinner!'}</h1><ol class="rank">${rank.map((o,i)=>`<li style="--n:${i}">${disc(o.i,o.x.n,'?')}<span>${esc(o.x.n)}</span>${kort(o.x.c.length)}</li>`).join('')}</ol>
   ${dj()?'<button class="main" data-a="again">Spela igen med samma party</button>':`<p>Vänta kvar om ni ska spela igen. ${esc(hostName())} startar nästa omgång.</p>`}
   <h2>${own(p.n)} tidslinje</h2>${line(p)}<div class="row"><button data-a="out">${dj()?'Avsluta partyt':'Lämna partyt'}</button></div>`;
 }
+let last='';
 function render(){
+ const view=S?'game':P?P.on?'lobby':'wait':'home';
  document.body.className=S?'':P?'home lobby':'home';
- app.className=S&&S.win==null?'play-pad':'';
+ delete app.dataset.wipe;
+ app.className=S?S.win==null?'play-pad':'':view!=last?'fresh':'';last=view;
  if(!S)P?app.innerHTML=lobby():home();
  else app.innerHTML=S.win!=null?finish():game();
+ if(pass.open)pass.close();
  app.html='';flash=false;save();tick();
 }
 function confetti(){for(let i=0;i<70;i++){const e=document.createElement('i');e.className='conf';e.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 60%);animation-delay:${Math.random()*.5}s`;document.body.append(e);setTimeout(()=>e.remove(),2700)}}
 const won=p=>{if(p.c.length<S.goal)return false;S.win=S.t;confetti();SND.good();return true};
 // efter varje drag: spara, skicka till de andra i partyt och rita om
 const moved=()=>{if(P)commit();render();scrollTo(0,0)};
+
+// ---------- startsekvens och övergångar ----------
+const wide=()=>matchMedia('(min-width:860px)').matches;
+// när sidan öppnas: skivan rullar in på en helrosa skärm, armen fälls ner och allt landar i menyn
+function intro(){
+ const d=$('.deck');if(!d||calm||document.hidden)return;
+ const disc=$('.disc'),arm=$('.arm'),h1=d.querySelector('h1'),p=d.querySelector('p'),H=d.offsetHeight,V=innerHeight,big=wide(),mid=(big?d.offsetWidth:innerWidth)/2;
+ const full=big?0:V-H,box=e=>{const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}};
+ const c=box(disc),to=big?'0px 0px':`${mid-c.x}px ${V*.4-(c.y+full)}px`,t=h1.getBoundingClientRect(),w=document.createRange();w.selectNodeContents(h1);
+ const tw=w.getBoundingClientRect().width,ht=big?'0px 0px':`${mid-t.x-tw/2}px ${V*.7-t.y}px`,out='cubic-bezier(.7,0,.2,1)',T=1450,run=[];
+ const go=(e,k)=>{if(e)run.push(e.animate(k,{duration:T,fill:'backwards'}))};
+ app.style.setProperty('--wait',big?'.55s':'.98s');
+ if(!big)go(d,[{height:V+'px'},{height:V+'px',offset:.6,easing:out},{height:H+'px'}]);
+ go(disc,[{translate:big?'60% 0':`${innerWidth}px ${to.split(' ')[1]}`,easing:'cubic-bezier(.15,1.1,.35,1)'},{translate:to,offset:.33},{translate:to,offset:.6,easing:out},{translate:'0px 0px'}]);
+ go(arm,[{translate:to,opacity:0},{translate:to,opacity:0,offset:.2},{translate:to,opacity:1,offset:.3},{translate:to,offset:.6,easing:out},{translate:'0px 0px'}]);
+ go(arm.querySelector('g'),[{transform:'rotate(-58deg)'},{transform:'rotate(-58deg)',offset:.26,easing:'cubic-bezier(.4,1.4,.6,1)'},{transform:'rotate(3deg)',offset:.46},{transform:'rotate(3deg)',offset:.68,easing:'ease-in-out'},{transform:'rotate(-20deg)'}]);
+ go(h1,[{translate:ht,opacity:0,scale:.7},{translate:ht,opacity:0,scale:.7,offset:.3,easing:'cubic-bezier(.2,1.6,.4,1)'},{translate:ht,opacity:1,scale:1,offset:.5},{translate:ht,offset:.6,easing:out},{translate:'0px 0px'}]);
+ go(p,[{opacity:0},{opacity:0,offset:.92},{opacity:1}]);
+ const t0=performance.now(),skip=()=>{if(performance.now()-t0>800)return;run.forEach(a=>a.finish());app.style.removeProperty('--wait')};
+ addEventListener('pointerdown',skip,{once:true});
+ setTimeout(()=>{removeEventListener('pointerdown',skip);app.style.removeProperty('--wait');if(app.className=='fresh')app.className=''},2100);
+}
+// en skiva sveper över skärmen, vyn byts bakom den och skivan landar där den nya vyns skiva ligger
+let wiping=false;
+async function wipe(swap,from){
+ if(calm||wiping||document.hidden)return swap();
+ const w=$('#wipe'),r=w.firstElementChild,far=(a,b)=>Math.hypot(Math.max(a,innerWidth-a),Math.max(b,innerHeight-b))+4,cx=innerWidth/2,cy=innerHeight*.4;
+ const x=from?from.x+from.width/2:cx,y=from?from.y+from.height/2:innerHeight,ring=(q,a,b)=>({clipPath:`circle(${q}px at ${a}px ${b}px)`});
+ wiping=busy=true;w.hidden=false;
+ w.animate([ring(0,x,y),ring(far(x,y),x,y)],{duration:340,easing:'cubic-bezier(.5,0,.4,1)',fill:'forwards'});
+ r.animate([{translate:`${x}px ${y}px`,scale:.1,rotate:'-260deg'},{translate:`${cx}px ${cy}px`,scale:1.35,rotate:'0deg'}],{duration:430,easing:'cubic-bezier(.3,1.25,.5,1)',fill:'forwards'});
+ await wait(380);busy=false;
+ try{swap()}finally{
+  app.dataset.wipe=1;
+  const t=$('.vinyl')||$('.disc'),b=t?t.getBoundingClientRect():{x:cx,y:cy,width:0,height:0},tx=b.x+b.width/2,ty=b.y+b.height/2;
+  w.animate([ring(far(tx,ty),tx,ty),ring(0,tx,ty)],{duration:500,easing:'cubic-bezier(.45,0,.35,1)',fill:'forwards'});
+  r.animate([{translate:`${cx}px ${cy}px`,scale:1.35,rotate:'0deg'},{translate:`${tx}px ${ty}px`,scale:t?t.offsetWidth/180:1,rotate:'200deg'}],{duration:360,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+  setTimeout(()=>{w.hidden=true;[w,r].forEach(e=>e.getAnimations().forEach(a=>a.cancel()));wiping=false},510);
+ }
+}
 
 // ---------- popup ----------
 let acts=[],shut;
@@ -716,9 +961,43 @@ function ask(head,text,list){
 pop.onclick=e=>{
  const b=e.target.closest('button,a');if(!b&&e.target!==pop)return;
  pop.close();
- if(b&&b.matches('a.play'))play();
+ if(b&&b.matches('a.play')){SND.needle();play()}else SND.tap();
  if(b&&b.dataset.i)acts[b.dataset.i]?.();
 };
+
+// två händer som lämnar över mobilen
+// skin/shade/light = hudens toner, knit/rib = tröjan och muddens ränder. Varje finger ritas med en mörkare kant under.
+const hand=(who,[skin,shade,light],[knit,rib],extra,flip)=>{
+ const m=flip?' transform="matrix(-1 0 0 1 300 0)"':'',p=(d,c,w)=>`<path d="${d}" stroke="${c}" stroke-width="${w}"/>`,f=(d,w)=>p(d,shade,w+3.5)+p(d,skin,w);
+ return{
+ back:`<g class="${who}"><g style="animation:none"${m} stroke-linejoin="round">
+  ${p('M42 151 74 130',shade,35.5)}${p('M42 151 74 130',skin,32)}
+  ${f('M84 136Q108 146 131 138',12.5)}${f('M88 125Q116 131 142 123',14)}${f('M88 111Q118 113 147 106',14.5)}${f('M84 99Q112 96 140 89',14)}
+  <path d="M52 129C60 112 72 95 88 91C99 89 104 96 104 106C106 118 105 130 100 139C93 149 78 152 66 151Z" fill="${skin}"/>
+  <path d="M52 129C60 112 72 95 88 91M100 141C93 150 78 153 64 152" stroke="${shade}" stroke-width="2"/>
+  <path d="M97 101Q90 111 92 121M121 110q1 3 0 6M118 126q1 3 0 6M116 93q1 3 0 5" stroke="${shade}" stroke-width="2"/>
+  <path d="M-770 618 22 134Q28 131 31 136L53 170Q56 175 51 179L-741 672Z" fill="${knit}"/>
+  <path d="M-34 214 12 183M-22 180Q-14 186-12 196" stroke="${rib}" stroke-width="3"/>
+  <path d="M29 134 54 173" stroke="${rib}" stroke-width="19"/><path d="M29 134 54 173" stroke="${knit}" stroke-width="15"/>
+  <path d="M25 141 37 133M30 149 42 141M35 157 47 149M40 165 52 157M45 172 57 165" stroke="${rib}" stroke-width="2.5"/>${extra}
+ </g></g>`,
+ thumb:`<g class="${who}"><g style="animation:none"${m} stroke-linejoin="round">
+  <g class="th"><path d="M68 128C74 110 88 98 104 91C113 87 121 83 128 84C137 86 137 97 129 100C119 104 112 109 106 118C101 127 92 134 82 135Z" fill="${skin}"/>
+  <path d="M76 114C84 103 94 95 104 91C113 87 121 83 128 84C137 86 137 97 129 100C119 104 112 109 106 118C103 124 99 128 94 131" stroke="${shade}" stroke-width="2"/>
+  <path d="M121 86.500C127 84 134 86 133.500 91.500C132 96 126 96.500 123.500 94.500C121.500 92.500 120.500 89 121 86.500Z" fill="${light}"/>
+  <path d="M106 96q3 2 4 6M101 99q3 2 4 5" stroke="${shade}" stroke-width="1.800"/></g></g></g>`}};
+const BAND='<path d="M50 125Q62 134 67 151" stroke="#1d1333" stroke-width="7"/><path d="M50 125Q62 134 67 151" stroke="#ff7aad" stroke-width="3" stroke-dasharray=".1 6"/>';
+const L=hand('me',['#f6cda8','#d99a72','#ffe9d8'],['#ffd23f','#d99a12'],''),R=hand('you',['#b9794f','#8a5232','#e6b592'],['#36b3ff','#1677c4'],BAND,1);
+const GIVE=`<svg class="give" viewBox="0 0 300 190" aria-hidden="true"><g class="all">${L.back}${R.back}<g class="ph"><rect x="112" y="14" width="76" height="142" rx="16" fill="#1d1333" stroke="#fff" stroke-width="5"/><rect x="120" y="22" width="60" height="126" rx="9" fill="#cc1f68"/><circle cx="150" cy="66" r="21" fill="#15101f"/><circle cx="150" cy="66" r="14" stroke="#4a3f63" stroke-width="1.5"/><circle cx="150" cy="66" r="8" fill="#ffd23f"/></g>${L.thumb}${R.thumb}</g></svg>`;
+// DJ:n ska inte se sin egen låt i Spotify, så en kompis startar den bakom en suddig skärm
+function cover(){
+ const n=esc(S.p[S.t].n);
+ pass.innerHTML=`<div class="veil">${GIVE}
+  <h2 id="pass-h">Ge mobilen till en kompis</h2><p>${n} ska inte se vilken låt det är. Starta låten, gå tillbaka hit från Spotify och lämna tillbaka mobilen.</p>
+  <a class="go play" target="_blank" rel="noopener" href="${link(S.cur)}">Starta låten</a><button class="quiet">Avbryt</button></div>`;
+ SND.needle();SND.veil();if(!pass.open)pass.showModal();
+}
+pass.onclick=e=>{const b=e.target.closest('a,button');if(!b)return;pass.close();if(b.matches('.play')){SND.needle();play()}else SND.tap()};
 
 // tiden går från att skivan trycks, även medan Spotify är öppet
 function tick(){
@@ -740,8 +1019,10 @@ function play(){
 }
 function heard(){
  const v=$('.vinyl');if(!v)return;
+ if(S.heard&&!v.classList.contains('fast'))v.classList.add('drop');
  v.classList.toggle('fast',S.heard);
- if(P){v.classList.toggle('want',dj()&&!S.heard);v.classList.toggle('still',!dj()&&!S.heard);$('#cue').innerHTML=cue()}
+ if(P){v.classList.toggle('want',dj()&&!S.heard);v.classList.toggle('still',!dj()&&!S.heard);}
+ $('#cue').innerHTML=cue();
  $('.eq').classList.toggle('live',S.heard);
 }
 
@@ -886,8 +1167,8 @@ function update(){
   if(pop.open&&(!o||o.n!=S.n))pop.close();
   const same=o&&o.gid==S.gid&&o.n==S.n&&o.res===S.res&&o.t==S.t&&o.win===S.win;
   flash=!!(o&&S.ev&&(!o.ev||o.ev.id!=S.ev.id)&&S.ev.k=='lock');
-  render();if(!same)scrollTo(0,0);
-  if(was)effects(o);
+  const show=()=>{render();if(!same)scrollTo(0,0);if(was)effects(o)};
+  if(!o&&was)wipe(()=>{if(P&&S)show()});else show(); // hosten startade partyt
   return;
  }
  else if(g.w===S.w)P.base=Math.max(P.base,g.rev);
@@ -999,23 +1280,27 @@ function lobby(){
 function lobbyRender(){
  const h=lobby();if(document.body.className=='home lobby'&&app.html===h)return;
  const n=app.querySelectorAll('.lobby .pl li').length;
- render();app.html=h;
+ const enter=last!='lobby';render();app.html=h;
+ if(enter)SND.code();
  const li=app.querySelectorAll('.pl li');if(li.length>n&&n){li[li.length-1].classList.add('in');SND.earn()}
 }
 function begin(){
- const who=crew();if(who.length<2)return;
+ const who=crew();if(who.length<2)return false;
  S={gid:rnd(),rev:P.base,p:who.map(i=>({id:i,n:nameOf(i),c:[],b:1,l:0})),t:0,goal:+P.d.goal||10,time:+P.d.time||0,deck:mix(rnd()),pend:[],win:null,ev:null};
- S.p.forEach(p=>p.c.push(take()));draw();
+ S.p.forEach(p=>p.c.push(take()));draw();return true;
 }
 function enlist(){ // den som joinat mitt i kommer med vid nästa turbyte
  for(const i of crew())if(!S.p.some(p=>p.id==i))S.p.push({id:i,n:nameOf(i),c:[take()],b:1,l:0});
 }
-const pass=()=>{S.pend=[];S.res=null;if(!won(S.p[S.t]))turn()}; // hoppar över, korten behålls
-async function invite(b){
- const url=location.href.split('#')[0]+'#'+P.code;
- if(navigator.share){try{await navigator.share({title:'Låtlinjen',text:`Joina ${P.d.name} i Låtlinjen. Koden är ${P.code}.`,url})}catch(e){}return}
- try{await navigator.clipboard.writeText(url);b.textContent='Länken är kopierad'}catch(e){b.textContent=url}
+const jump=()=>{S.pend=[];S.res=null;if(!won(S.p[S.t]))turn()}; // hoppar över, korten behålls
+const home0=()=>location.href.split(/[?#]/)[0];
+async function pushLink(b,data){
+ if(navigator.share){try{await navigator.share(data)}catch(e){}return}
+ const was=b.textContent;
+ try{await navigator.clipboard.writeText(data.url);b.textContent='Länken är kopierad';setTimeout(()=>{b.textContent=was},2500)}catch(e){b.textContent=data.url}
 }
+const invite=b=>pushLink(b,{title:'Låtlinjen',text:`Joina ${P.d.name} i Låtlinjen. Koden är ${P.code}.`,url:home0()+'#'+P.code});
+const shareGame=b=>pushLink(b,{title:'Låtlinjen',text:'Gissa vilket år låten kom ut och bygg din tidslinje. Spela Låtlinjen med mig!',url:home0()});
 async function tell(path,method,body){for(let i=0;i<4;i++)try{return await rest(path,method,body)}catch(e){await wait(800*(i+1))}}
 function quitParty(){
  const c=P.code,me=P.me;
@@ -1023,15 +1308,15 @@ function quitParty(){
  else ask('Lämna partyt?',S?'Du kan komma tillbaka med samma kod och samma namn.':'Du kan joina igen med koden.',[['Lämna',async()=>{
   if(!P)return;
   const played=S&&S.p.some(p=>p.id==me);
-  if(S&&S.win==null&&mine()){P.d.pl[me].x=true;pass();commit();const body=P.d.g;leave();await tell(c+'/g','PUT',body)}else leave();
+  if(S&&S.win==null&&mine()){P.d.pl[me].x=true;jump();commit();const body=P.d.g;leave();await tell(c+'/g','PUT',body)}else leave();
   tell(c+'/pl/'+me,played?'PATCH':'PUT',played?{x:true}:null);
  }],['Stanna kvar',()=>{}]]);
 }
 function skip(){
  const p=S.p[S.t],n=esc(p.n);
  ask(`Hoppa över ${n}?`,'Korten som redan ligger på tidslinjen är kvar.',[
-  ['Hoppa över den här turen',()=>{if(S&&S.p[S.t].id==p.id&&S.win==null){pass();moved()}}],
-  [`Ta bort ${n} ur partyt`,()=>{if(!S)return;P.d.pl[p.id].x=true;tell(P.code+'/pl/'+p.id,'PATCH',{x:true});if(S.p[S.t].id==p.id&&S.win==null){pass();moved()}}],
+  ['Hoppa över den här turen',()=>{if(S&&S.p[S.t].id==p.id&&S.win==null){jump();moved()}}],
+  [`Ta bort ${n} ur partyt`,()=>{if(!S)return;P.d.pl[p.id].x=true;tell(P.code+'/pl/'+p.id,'PATCH',{x:true});if(S.p[S.t].id==p.id&&S.win==null){jump();moved()}}],
   ['Avbryt',()=>{}]]);
 }
 
@@ -1050,7 +1335,7 @@ app.oninput=ev=>{
   if(pin.length==4&&!cfg.name.trim())$('#name').focus();
   return;
  }
- else if(e.id=='min'){cfg.min=+e.value;time()}
+ else if(e.id=='min'){cfg.min=+e.value;SND.dial(cfg.min);time()}
  keep();
 };
 app.onkeydown=ev=>{ // Enter går till nästa fält
@@ -1060,10 +1345,14 @@ app.onkeydown=ev=>{ // Enter går till nästa fält
 };
 app.onclick=async ev=>{
  if(busy)return;
- if(ev.target.closest('a.play'))return play();
+ if(ev.target.closest('a.play')){SND.needle();return play()}
  const b=ev.target.closest('button');if(!b)return;
  const d=b.dataset,a=d.a;
  if(d.goal||d.mode!==undefined||d.opt||d.del||a=='add'||a=='timer')return menu(b,d);
+ if(['make','join','stop','invite','share','out','skip','end','next','more'].includes(a)||d.kick)SND.tap();
+ if(a=='rules')return unroll(b);
+ if(a=='share')return shareGame(b.querySelector('span'));
+ if(a=='pass')return cover();
  if(a=='make')return go(make);
  if(a=='join')return go(join);
  if(a=='stop')return leave();
@@ -1071,18 +1360,19 @@ app.onclick=async ev=>{
  if(a=='out')return quitParty();
  if(a=='skip')return skip();
  if(d.kick){tell(P.code+'/pl/'+d.kick,'PUT',null);delete P.d.pl[d.kick];return lobbyRender()}
- if(a=='begin'){SND.start();begin();return moved()}
+ if(a=='begin'){SND.start();return wipe(()=>{if(P&&!S&&begin())moved()},b.getBoundingClientRect())}
  if(a=='again'){P.base=Math.max(P.base,S.rev);S=null;delete P.d.g;tell(P.code+'/g','PUT',null);lobbyRender();return scrollTo(0,0)}
  if(a=='start'){
-  SND.start();
-  if(!calm&&scrollY<140){busy=true;$('.deck').classList.add('on');await wait(700);busy=false}
-  S={p:cfg.names.map((x,i)=>({n:x.trim()||'Spelare '+(i+1),c:[],b:1,l:0})),t:0,goal:cfg.goal,time:cfg.timer?cfg.min*60:0,deck:mix(String(Math.random())),pend:[],win:null};
-  S.p.forEach(p=>p.c.push(take()));draw();return moved();
+  SND.start();$('.deck').classList.add('on');
+  return wipe(()=>{
+   S={p:cfg.names.map((x,i)=>({n:x.trim()||'Spelare '+(i+1),c:[],b:1,l:0})),t:0,goal:cfg.goal,time:cfg.timer?cfg.min*60:0,deck:mix(String(Math.random())),pend:[],win:null};
+   S.p.forEach(p=>p.c.push(take()));draw();moved();
+  },b.getBoundingClientRect());
  }
- if(a=='quit'){S=null;return moved()}
- if(a=='end'){if(b.dataset.sure){S=null;return moved()}b.dataset.sure=1;b.textContent='Tryck igen för att avsluta';return}
+ if(a=='quit'){SND.slide(false);return wipe(()=>{S=null;moved()},b.getBoundingClientRect())}
+ if(a=='end'){if(b.dataset.sure)return wipe(()=>{S=null;moved()},b.getBoundingClientRect());b.dataset.sure=1;b.textContent='Tryck igen för att avsluta';return}
  if(!S||P&&!mine()&&!(a=='next'&&dj()))return;
- if(d.slot){S.sel=+d.slot;app.querySelectorAll('.slot').forEach(x=>{x.classList.toggle('on',x===b);x.textContent=x===b?'?':'+'});const l=$('[data-a=lock-in]');l.disabled=false;l.textContent='Svara: '+where(S.p[S.t].c,S.sel);return P?share(true):save()}
+ if(d.slot){S.sel=+d.slot;SND.place(S.sel);app.querySelectorAll('.slot').forEach(x=>{x.classList.toggle('on',x===b);x.textContent=x===b?'?':'+'});const l=$('[data-a=lock-in]');l.disabled=false;l.textContent='Svara: '+where(S.p[S.t].c,S.sel);return P?share(true):save()}
  if(a=='lock-in')return answer();
  if(a=='swap'||a=='lock'){
   const old=S.cur,n=S.pend.length,q=P,w=S.w;
@@ -1109,7 +1399,7 @@ function boot(){
  if(P)return;
  if(old&&old.code&&(!h||h[1]===old.code))return enter(old.code,old.me,true);
  if(h){pin=h[1];cfg.party=true;cfg.opt='join';S=null}
- render();
+ render();if(!S)intro();
 }
 addEventListener('hashchange',boot);
 boot();
