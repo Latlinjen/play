@@ -441,6 +441,8 @@ span.gap:not(.on){opacity:.4}
 .fresh-m .full:not(:has(+.full)){animation:stamp .5s 1.1s backwards cubic-bezier(.2,1.6,.4,1)}
 @keyframes stamp{from{opacity:0;transform:scale(3.4) rotate(-40deg)}}
 @media(max-width:350px){.purse{gap:6px}.seat .mini{display:none}.odo{font-size:3rem}}
+.hid{display:inline-flex;align-items:center;gap:8px}
+.tip{font-weight:600;color:var(--fg)}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
@@ -702,7 +704,7 @@ const id=c=>c.a+'|'+c.t,BY=new Map(SONGS.map(s=>[id(s),s]));
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const store=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
 let S=load(KEY),P=null,busy=false,flash=false,sec=0; // S = spelet, P = partyt
-let cfg={party:false,opt:'',names:['',''],name:'',title:'',goal:10,timer:true,min:2,...load(MENU)};
+let cfg={party:false,opt:'',names:['',''],name:'',title:'',goal:10,timer:true,min:2,years:true,...load(MENU)};
 const save=()=>{if(!P)store(KEY,S)},keep=()=>store(MENU,cfg);
 if(S)S.deck=S.deck.filter(s=>BY.has(id(s))); // omgångar från äldre versioner
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -909,7 +911,7 @@ const marks=(n,x='')=>`<span class="marks ${x}" role="img" aria-label="${n} av $
 const meP=()=>S.p.find(x=>x.id===P.me);
 const rolls=y=>`<span class="odo" aria-hidden="true">${[...String(y)].map(d=>`<span><i style="--d:${d}">${'0123456789'.split('').map(n=>`<b>${n}</b>`).join('')}</i></span>`).join('')}</span>`;
 function yearBox(){
- const my=meP();if(!my||mine()||S.res!==null)return'';
+ const my=meP();if(!S.year||!my||mine()||S.res!==null)return'';
  const y=yearOf(P.me),kim=esc(S.p[S.t].n),head=t=>`<div class="yg-h"><h2>${t}</h2>${marks(my.m)}</div>`;
  if(!S.heard)return `<div class="yg shut">${head('Årsgissningen')}<p>Öppnar när låten spelas.</p></div>`;
  if(y!==null&&!P.redo)return `<div class="yg sealed">${head('Din gissning är lagd')}<div class="yg-s"><div class="turned" style="--h:${hue(y)}"><b>${y}</b><i>?</i></div><p>Du gissade <strong>${y}</strong>. Ingen ser det förrän ${kim} har svarat.</p><button data-a="year-redo">Ändra</button></div></div>`;
@@ -920,6 +922,7 @@ function yearBox(){
   <div class="yg-b"><button data-year="-1" aria-label="Ett år tidigare">−</button><button class="main" data-a="year">Lägg gissningen</button><button data-year="1" aria-label="Ett år senare">+</button></div></div>`;
 }
 function others(){ // vilka fler som har gissat, men inte vad
+ if(!S.year)return'';
  const n=S.p.filter((p,i)=>i!=S.t&&p.id!==P.me&&here(p.id)&&yearOf(p.id)!==null).map(p=>esc(p.n));
  return n.length?`<span class="back" aria-hidden="true">?</span>${n.length>1?n.slice(0,-1).join(', ')+' och '+n[n.length-1]:n[0]} har också lagt en gissning.`:'';
 }
@@ -955,7 +958,7 @@ function paintYear(){
  const now=e.offsetHeight;if(was&&!calm)e.animate([{height:was+'px',overflow:'clip'},{height:now+'px',overflow:'clip'}],{duration:380,easing:'cubic-bezier(.2,1,.3,1)'});
 }
 // ritas bara om när läget byts, så att ratten inte hoppar medan man vrider
-const yearKind=()=>!S.heard?'shut':yearOf(P.me)!==null&&!P.redo?'sealed'+yearOf(P.me):'open';
+const yearKind=()=>!S.year?'off':!S.heard?'shut':yearOf(P.me)!==null&&!P.redo?'sealed'+yearOf(P.me):'open';
 function layYear(){
  P.gy={k:songKey(),y:P.dy};P.redo=false;SND.seal();navigator.vibrate?.(25);paintYear();sendYear();
 }
@@ -1003,7 +1006,7 @@ function form(){
  const name=`<section><h2>Ditt namn</h2><ul class="pl">${row(o=='make'?0:1,'id="name" placeholder="Vad heter du?" aria-label="Ditt namn"',cfg.name,'?')}</ul></section>`;
  return `<section class="opts" role="group" aria-label="Party"><button data-opt="join" aria-pressed="${o=='join'}" style="--h:212;--r:-1.5deg"><b>Joina party</b>Skriv in koden från hosten</button><button data-opt="make" aria-pressed="${o=='make'}" style="--h:306;--r:1.5deg"><b>Skapa party</b>Musiken spelas på din mobil</button></section>`+
  (o=='join'?`<section><h2>Partykod</h2><label class="pin"><input id="code" inputmode="numeric" maxlength="4" value="${pin}" aria-label="Partykod, fyra siffror" autocomplete="off" enterkeyhint="next">${tiles(pin)}</label></section>${name}${err}<button class="go" data-a="join">Joina party</button>`
- :o=='make'?`${name}<section><h2>Partyts namn</h2><input id="title" class="text" value="${esc(cfg.title)}" maxlength="22" placeholder="Till exempel Fredagsmys" aria-label="Partyts namn" autocomplete="off"></section>${GOAL()}${err}<button class="go" data-a="make">Skapa party</button>`
+ :o=='make'?`${name}<section><h2>Partyts namn</h2><input id="title" class="text" value="${esc(cfg.title)}" maxlength="22" placeholder="Till exempel Fredagsmys" aria-label="Partyts namn" autocomplete="off"></section>${GOAL()}<section><div class="head"><h2 id="years-h">Årsgissning</h2><button class="sw" data-a="years" role="switch" aria-checked="${cfg.years}" aria-labelledby="years-h"></button></div><p class="djnote">De andra kan gissa årtal medan någon har sin tur.</p></section>${err}<button class="go" data-a="make">Skapa party</button>`
  :`${err}<p class="note">Alla är med på sin egen mobil och ser spelet live. Upp till ${MAX} spelare.</p>`);
 }
 function home(){
@@ -1024,7 +1027,7 @@ const rules=()=>`<div class="rules"><button data-a="rules" aria-expanded="false"
   <h3 class="r">Din tur</h3>
   <ol class="steps">${step(1,212,-4,'Lyssna','DJ:n startar låten. När det är DJ:ns egen tur gör en kompis det i stället.')}${step(2,259,3,'Placera','Bläddra bland dina kort och tryck på + där du tror att låten hör hemma.')}${step(3,306,-3,'Chansa eller lås in','Rätt plats? Lås in kortet, eller chansa på en låt till. Gissar du fel förlorar du alla kort som inte är inlåsta.')}</ol>
   <h3 class="r">Polletter</h3>
-  <div class="coins">${perk('swap','Bytespollett','Gissa rätt artist och låtnamn. Använd den för att byta bort en låt du inte kan. Alla börjar med en.')}${perk('lock','Säkringspollett','Gissa rätt artist, låtnamn och exakt årtal. Använd den för att låsa in dina kort mitt i en låt du inte kan.')}${perk('year','Årsmärke',`Finns bara i party. När någon annan har turen kan du i hemlighet gissa vilket år låten kom. Närmast får märket, om det är högst ${OFF} år fel. Tre märken blir en säkringspollett.`)}</div>
+  <div class="coins">${perk('swap','Bytespollett','Gissa rätt artist och låtnamn. Använd den för att byta bort en låt du inte kan. Alla börjar med en.')}${perk('lock','Säkringspollett','Gissa rätt artist, låtnamn och exakt årtal. Använd den för att låsa in dina kort mitt i en låt du inte kan.')}${perk('year','Årsmärke',`Finns bara i party. När någon annan har turen kan du i hemlighet gissa vilket år låten kom. Närmast får märket, om det är högst ${OFF} år fel. Tre märken blir en säkringspollett. Hosten kan stänga av årsgissningen.`)}</div>
   <h3 class="r">Bra att veta</h3>
   <ul class="bits"><li class="r">Du behöver inte nämna featuring.</li><li class="r">Små stavfel är okej.</li><li class="r">Prickar du allt, med rätt plats, får du båda polletterna. Då låses korten in och turen går vidare.</li><li class="r">När tiden är ute räknas platsen du har valt.</li><li class="r">På en mobil är den första spelaren DJ.</li><li class="r">I ett party är hosten DJ, och musiken spelas bara på hostens mobil. Alla gissar på sin egen.</li></ul>
   <h3 class="r">Så vinner du</h3>
@@ -1069,6 +1072,7 @@ function menu(b,d){
   if(now){press('opt');redo('from-b')}
   $(d.opt=='join'?'#code':'#name').focus({preventScroll:true});
  }
+ else if(d.a=='years'){cfg.years=!cfg.years;SND.flip(cfg.years);b.setAttribute('aria-checked',cfg.years)}
  else if(d.a=='timer'){cfg.timer=!cfg.timer;SND.flip(cfg.timer);b.setAttribute('aria-checked',cfg.timer);time()}
  else{
   SND.flip(!d.del);
@@ -1097,7 +1101,7 @@ function take(){
  }
  return S.deck.pop();
 }
-function draw(why=''){S.cur=take();S.why=why;S.sel=S.res=S.hit=S.yg=null;S.out=S.heard=false;S.lost=S.end=0;S.g={a:'',t:'',y:''};S.n=(S.n||0)+1}
+function draw(why=''){S.cur=take();S.why=why;S.sel=S.res=S.hit=S.yg=S.tip=null;S.out=S.heard=false;S.lost=S.end=0;S.g={a:'',t:'',y:''};S.n=(S.n||0)+1}
 function turn(){
  if(P)enlist();
  for(let i=0;i<S.p.length;i++){S.t=(S.t+1)%S.p.length;if(!P||here(S.p[S.t].id))break}
@@ -1125,8 +1129,15 @@ function cue(){
  if(mine())return h?'Låten spelas. Skriv din gissning här.':'Tryck på skivan och ge mobilen till en kompis, som startar låten.';
  return h?`Låten spelas för ${n}. Avslöja inget!`:({swap:`${n} bytte låt.`,more:`${n} chansar på en låt till.`}[S.why]||`Du är DJ åt ${n}.`)+' Tryck på skivan så spelas låten.';
 }
-const live=()=>[['a','Artist'],['t','Låtens namn'],['y','Årtal']].map(([k,l])=>`<div class="box"><small>${l}</small>${esc(S.g[k])||'…'}</div>`).join('');
-const spotText=()=>{const p=S.p[S.t];return S.sel===null?`${esc(p.n)} har inte valt plats än.`:`${esc(p.n)} vill lägga låten ${where(p.c,S.sel)}.`};
+const live=()=>[['a','Artist'],['t','Låtens namn'],['y','Årtal']].map(([k,l])=>`<div class="box"><small>${l}</small>${k=='y'&&secret()&&S.g.y?'<span class="hid"><span class="back" aria-hidden="true">?</span>Dolt</span>':esc(S.g[k])||'…'}</div>`).join('');
+// plats och årtal skulle hjälpa dem som gissar året, så de döljs tills spelaren har svarat
+const secret=()=>!!P&&S.year&&S.res===null&&!mine();
+const spotText=()=>{const p=S.p[S.t];return S.sel===null?`${esc(p.n)} har inte valt plats än.`:secret()?`${esc(p.n)} har valt en plats. Du ser den efter svaret.`:`${esc(p.n)} vill lägga låten ${where(p.c,S.sel)}.`};
+function tipText(){
+ const t=S.tip,n=esc(S.p[S.t].n);if(!P||!t)return'';
+ const at=t.l&&t.r?t.l+'–'+t.r:t.l?'efter '+t.l:t.r?'före '+t.r:'',y=t.y?`gissade på ${esc(t.y)}`:'',w=at?`lade låten ${at}`:'';
+ return y||w?`<p class="tip">${n} ${[y,w].filter(Boolean).join(' och ')}.</p>`:'';
+}
 function result(me){
  const p=S.p[S.t],s=S.cur,n=S.pend.length,full=p.c.length>=S.goal,h=S.hit||{},both=h.a&&h.t,ace=S.res&&both&&h.y,nm=esc(p.n);
  const mark=(ok,l)=>`<span class="chip">${ok?'✓':'✗'} ${l}</span>`;
@@ -1134,7 +1145,7 @@ function result(me){
  return card(s,'big '+(S.res?'':'no'))+`<h2 role="status">${S.res?(S.out?'Tiden är ute, men platsen var rätt!':ace?'Full träff!':'Rätt plats!'):(S.out?'Tiden är ute!':'Fel plats.')+lost}</h2>
   ${h.any?`<div class="row">${mark(h.a,'Artist')}${mark(h.t,'Titel')}${mark(h.y,'Exakt år')}</div>`:''}
   ${both?`<div class="toast">${h.y?'+1 bytespollett och +1 säkringspollett!':'+1 bytespollett!'}</div>`:''}`+
-  (me?'':yearResult())+(S.res?(me?(full||ace?'':`<button class="main" data-a="more">Chansa på en låt till</button>`)+`<button class="main" data-a="bank">Lås in ${kort(n)}${full?' och vinn':' och avsluta turen'}</button>`
+  (me?'':tipText()+yearResult())+(S.res?(me?(full||ace?'':`<button class="main" data-a="more">Chansa på en låt till</button>`)+`<button class="main" data-a="bank">Lås in ${kort(n)}${full?' och vinn':' och avsluta turen'}</button>`
     :`<p>${full||ace?`${nm} låser in sina kort.`:`${nm} väljer mellan att chansa på en låt till och att låsa in ${kort(n)}.`}</p>`)
    :me||dj()?`<button class="main" data-a="next">${S.p.length<2?'Nästa låt':'Nästa spelare'}</button>`:`<p>Snart är det nästa spelares tur.</p>`)+(me?yearResult():'');
 }
@@ -1158,8 +1169,8 @@ function game(){
   ${done?'':`<button class="main" data-a="lock-in" ${S.sel===null?'disabled':''}>${S.sel===null?'Tryck på ett + mellan korten':'Svara: '+where(p.c,S.sel)}</button>`}`+foot;
  return top+`<h2 class="turn" style="--c:${hueOf(S.t)}">${disc(S.t,p.n,'?')}<span>${own(p.n)} tur</span></h2>${done?result(me):guess(me)}
   <section class="seat theirs" style="--c:${hueOf(S.t)}"><header>${disc(S.t,p.n,'?')}<h2>${own(p.n)} bord</h2>${purse(p)}</header>
-   <div id="tl">${line(p,done?0:2)}</div>${done?'':`<p id="spot">${spotText()}</p><div class="guess" id="live">${live()}</div>`}</section>
-  ${my?`<section class="seat mine" style="--c:${hueOf(seatOf(my))}"><header>${disc(seatOf(my),my.n,'?')}<h2>Ditt bord</h2>${purse(my)}</header>${line(my,0,flash)}<div class="mk">${marks(my.m)}<span>${my.m} av ${MARKS} märken till nästa säkring</span></div></section>`:'<div class="mine"><p>Du är med från och med nästa tur.</p></div>'}`+foot;
+   <div id="tl">${line(p,done||secret()?0:2)}</div>${done?'':`<p id="spot">${spotText()}</p><div class="guess" id="live">${live()}</div>`}</section>
+  ${my?`<section class="seat mine" style="--c:${hueOf(seatOf(my))}"><header>${disc(seatOf(my),my.n,'?')}<h2>Ditt bord</h2>${purse(my)}</header>${line(my,0,flash)}${S.year?`<div class="mk">${marks(my.m)}<span>${my.m} av ${MARKS} märken till nästa säkring</span></div>`:''}</section>`:'<div class="mine"><p>Du är med från och med nästa tur.</p></div>'}`+foot;
 }
 function finish(){
  const p=S.p[S.win];
@@ -1310,11 +1321,12 @@ function answer(out){
  // tiden ute utan vald plats: ett ifyllt årtal får bestämma platsen
  if(out&&i===null&&/^\d{4}$/.test(G.y.trim())){i=p.c.findIndex(c=>c.y>+G.y);if(i<0)i=p.c.length}
  const l=p.c[i-1],r=p.c[i];
+ S.tip={y:G.y.trim(),l:i!==null&&l?l.y:0,r:i!==null&&r?r.y:0};
  S.out=!!out;S.end=0;S.res=i!==null&&(!l||l.y<=s.y)&&(!r||s.y<=r.y);
  S.hit={any:!!(G.a+G.t+G.y).trim(),a:okArtist(G.a,s.a),t:okTitle(G.t,s.t),y:+G.y===s.y};
  if(S.res){p.c.splice(i,0,s);S.pend.push(id(s))}
  else{S.lost=S.pend.length;p.c=p.c.filter(c=>!S.pend.includes(id(c)));S.pend=[]}
- if(P)judge();
+ if(P&&S.year)judge();
  const both=S.hit.a&&S.hit.t;
  if(both)p.b++;if(both&&S.hit.y)p.l++;
  moved();cheer();
@@ -1331,7 +1343,7 @@ function cheer(){
 // ---------- party: mobilerna delar läget via Firebase ----------
 // parties/KOD: name, host, goal, time, pl (spelare), g (läget), play (när hosten startade låten), live (det som gissas just nu), yg (årsgissningarna)
 const DB='https://latlinjen-default-rtdb.europe-west1.firebasedatabase.app/parties/',OLD=12*36e5;
-const VER=SONGS.length+'-'+[...SONGS.map(s=>s.k).join('')].reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,7)+'-3'; // siffran sist höjs när partyläget ändras, så att gamla och nya sidor inte blandas
+const VER=SONGS.length+'-'+[...SONGS.map(s=>s.k).join('')].reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,7)+'-4'; // siffran sist höjs när partyläget ändras, så att gamla och nya sidor inte blandas
 const rnd=()=>Math.random().toString(36).slice(2,10),NOW={'.sv':'timestamp'};
 const here=i=>{const p=P.d.pl&&P.d.pl[i];return!!p&&!p.x};
 const crew=()=>Object.keys(P.d.pl||{}).filter(here).sort((a,b)=>(b==P.d.host)-(a==P.d.host)||P.d.pl[a].j-P.d.pl[b].j||(a<b?-1:1));
@@ -1355,7 +1367,7 @@ async function make(){
  for(let i=0;i<25;i++){
   const code=String(1000+Math.random()*9000|0),at=await rest(code+'/at');
   if(typeof at=='number'&&Date.now()-at<OLD)continue; // koden används
-  await rest(code,'PUT',{v:VER,name:cfg.title.trim()||n+(/[sxz]$/i.test(n)?'':'s')+' party',host:me,at:NOW,goal:cfg.goal,time:cfg.timer?cfg.min*60:0,pl:{[me]:{n,j:NOW}}});
+  await rest(code,'PUT',{v:VER,name:cfg.title.trim()||n+(/[sxz]$/i.test(n)?'':'s')+' party',host:me,at:NOW,goal:cfg.goal,time:cfg.timer?cfg.min*60:0,year:cfg.years,pl:{[me]:{n,j:NOW}}});
   return enter(code,me);
  }
  fail('Alla koder är upptagna. Försök igen.');
@@ -1476,7 +1488,7 @@ function paint(){ // ritar bara om det som ändrats, så att den som skriver int
   heard();
   if(!mine()){
    swapIn('#live',live());swapIn('#spot',spotText());
-   const l=$('#tl .strip');if(l&&l.dataset.sel!==String(S.sel)){l.quiet=true;pickAt(l,S.sel);l.quiet=false}
+   const l=!secret()&&$('#tl .strip');if(l&&l.dataset.sel!==String(S.sel)){l.quiet=true;pickAt(l,S.sel);l.quiet=false}
   }
  }
  tick();
@@ -1485,14 +1497,14 @@ function paint(){ // ritar bara om det som ändrats, så att den som skriver int
 // ---------- läget skickas som en kort text ----------
 const b36=a=>a.map(c=>SONGS.indexOf(c).toString(36).padStart(2,'0')).join('');
 const un36=s=>(String(s||'').match(/../g)||[]).map(x=>SONGS[parseInt(x,36)]).filter(Boolean);
-const pack=()=>JSON.stringify({r:S.rev,w:S.w,by:S.by,id:S.gid,n:S.n,t:S.t,goal:S.goal,time:S.time,win:S.win,res:S.res,out:S.out,lost:S.lost,why:S.why,hit:S.hit,yg:S.yg,ev:S.ev&&{...S.ev,s:b36([S.ev.s])},cur:b36([S.cur]),pend:b36(S.pend.map(x=>BY.get(x))),deck:b36(S.deck),p:S.p.map(p=>[p.id,p.n,b36(p.c),p.b,p.l,p.m])});
+const pack=()=>JSON.stringify({r:S.rev,w:S.w,by:S.by,id:S.gid,n:S.n,t:S.t,goal:S.goal,time:S.time,win:S.win,res:S.res,out:S.out,lost:S.lost,why:S.why,hit:S.hit,yg:S.yg,tip:S.tip,year:S.year?1:0,ev:S.ev&&{...S.ev,s:b36([S.ev.s])},cur:b36([S.cur]),pend:b36(S.pend.map(x=>BY.get(x))),deck:b36(S.deck),p:S.p.map(p=>[p.id,p.n,b36(p.c),p.b,p.l,p.m])});
 function unpack(str){
  let o;try{o=JSON.parse(str)}catch(e){}
  if(!o||!Array.isArray(o.p))return null;
  const int=(x,hi=1e9)=>Math.min(hi,Math.max(0,Math.trunc(+x)||0)),e=o.ev,es=e&&un36(e.s)[0],cur=un36(o.cur)[0];
  const p=o.p.map(([i,n,c,b,l,m])=>({id:String(i),n:String(n).slice(0,14),c:un36(c),b:int(b),l:int(l),m:int(m,MARKS-1)}));
  if(!p.length||!cur)return null;
- return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),why:String(o.why||''),hit:o.hit||{},yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,
+ return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),why:String(o.why||''),hit:o.hit||{},yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,year:!!o.year,tip:o.tip?{y:String(o.tip.y||'').slice(0,4),l:int(o.tip.l,9999),r:int(o.tip.r,9999)}:null,
   ev:es?{id:String(e.id),k:e.k=='lock'?'lock':'swap',s:es,who:int(e.who,p.length-1),c:int(e.c)}:null,cur,pend:un36(o.pend).map(id),deck:un36(o.deck),p,sel:null,g:{a:'',t:'',y:''},heard:false,end:0};
 }
 function commit(){S.rev=(S.rev||0)+1;S.w=P.me+rnd();S.by=P.me;P.d.g=pack();push()}
@@ -1562,7 +1574,7 @@ function lobby(){
  return top(esc(d.name),'Skriv in koden för att vara med.')+`<div class="set"><div class="tiles" role="img" aria-label="Partykod ${P.code}">${tiles(P.code)}</div>
   <button class="share" data-a="invite">Bjud in med en länk</button>
   <section><h2>${who.length} av ${MAX} spelare</h2><ul class="pl">${who.map((i,x)=>`<li>${disc(x,nameOf(i),'?')}<span>${esc(nameOf(i))}${i==P.me?' (du)':''}</span>${i==d.host?'<span class="tag">Host och DJ</span>':host?`<button class="x" data-kick="${esc(i)}" aria-label="Ta bort ${esc(nameOf(i))}">×</button>`:''}</li>`).join('')}</ul></section>
-  <p class="note">Först till ${+d.goal||10} kort${+d.time?`, ${fmt(+d.time)} minuter per låt`:', ingen tidsgräns'}. Musiken spelas på ${own(hostName())} mobil.</p>
+  <p class="note">Först till ${+d.goal||10} kort${+d.time?`, ${fmt(+d.time)} minuter per låt`:', ingen tidsgräns'}. Årsgissningen är ${d.year===false?'av':'på'}. Musiken spelas på ${own(hostName())} mobil.</p>
   ${host?`<button class="go" data-a="begin" ${few?'disabled':''}>${few?'Väntar på fler spelare':'Starta partyt'}</button>`:`<p class="note"><b>Väntar på att ${esc(hostName())} startar</b></p>`}
   <button class="quiet" data-a="out">${host?'Avsluta partyt':'Lämna partyt'}</button></div>`;
 }
@@ -1575,7 +1587,7 @@ function lobbyRender(){
 }
 function begin(){
  const who=crew();if(who.length<2)return false;
- S={gid:rnd(),rev:P.base,p:who.map(i=>({id:i,n:nameOf(i),c:[],b:1,l:0,m:0})),t:0,goal:+P.d.goal||10,time:+P.d.time||0,deck:mix(rnd()),pend:[],win:null,ev:null};
+ S={gid:rnd(),rev:P.base,p:who.map(i=>({id:i,n:nameOf(i),c:[],b:1,l:0,m:0})),t:0,goal:+P.d.goal||10,time:+P.d.time||0,year:P.d.year!==false,deck:mix(rnd()),pend:[],win:null,ev:null};
  S.p.forEach(p=>p.c.push(take()));draw();return true;
 }
 function enlist(){ // den som joinat mitt i kommer med vid nästa turbyte
@@ -1637,7 +1649,7 @@ app.onclick=async ev=>{
  if(ev.target.closest('a.play')){SND.needle();return play()}
  const b=ev.target.closest('button');if(!b)return;
  const d=b.dataset,a=d.a;
- if(d.goal||d.mode!==undefined||d.opt||d.del||a=='add'||a=='timer')return menu(b,d);
+ if(d.goal||d.mode!==undefined||d.opt||d.del||a=='add'||a=='timer'||a=='years')return menu(b,d);
  if(['make','join','stop','invite','share','out','skip','end','next','more'].includes(a)||d.kick)SND.tap();
  if(a=='rules')return unroll(b);
  if(d.year)return $('.tune').step(+d.year);
