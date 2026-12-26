@@ -2,15 +2,15 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Låtlinjen</title>
+<title>SpinStreak</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Lyssna på låten, gissa året och bygg din tidslinje. Skapa ett party och spela från varsin mobil.">
-<meta property="og:title" content="Låtlinjen">
+<meta property="og:title" content="SpinStreak">
 <meta property="og:description" content="Lyssna på låten, gissa året och bygg din tidslinje.">
 <meta name="theme-color" content="#cc1f68">
 <link rel="apple-touch-icon" href="IMG_1539.png">
 <link rel="icon" type="image/png" sizes="512x512" href="IMG_1539.png">
-<meta name="apple-mobile-web-app-title" content="Låtlinjen">
+<meta name="apple-mobile-web-app-title" content="SpinStreak">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2315101f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffd23f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2315101f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
@@ -446,6 +446,14 @@ span.gap:not(.on){opacity:.4}
 @media(max-width:350px){.purse{gap:6px}.seat .mini{display:none}.odo{font-size:3rem}}
 .hid{display:inline-flex;align-items:center;gap:8px}
 .tip{font-weight:600;color:var(--fg)}
+
+/* namnet */
+.logo,.logo>span{display:block}
+.logo{width:max-content;line-height:1;letter-spacing:-.03em}
+.home:not(.lobby) .deck{height:calc(clamp(238px,29vh,264px) + var(--safe))}
+@media(min-width:860px){.home:not(.lobby) .deck{height:100vh}}
+.logo .i{position:relative;display:inline-block;font-style:normal}
+.logo .i::before{content:"";position:absolute;left:50%;top:-.13em;width:.36em;height:.36em;margin-left:-.18em;border-radius:50%;background:radial-gradient(circle,#cc1f68 0 9%,var(--sun) 10% 38%,#0000 40%),conic-gradient(#0000,#fff6,#0000 25% 50%,#fff6,#0000 75%),#15101f;animation:spin 3s linear infinite}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
@@ -1096,6 +1104,8 @@ const disc=(i,n,alt)=>`<span class="mini" style="--c:${COL[i%8]}" aria-hidden="t
 const row=(i,attrs,n,alt,x='')=>`<li>${disc(i,n,alt)}<input ${attrs} value="${esc(n)}" maxlength="14" autocomplete="off" enterkeyhint="next">${x}</li>`;
 const TILE=['--h:212;--r:-5deg','--h:259;--r:2deg','--h:306;--r:-2deg','--h:353;--r:5deg'];
 const tiles=v=>TILE.map((s,i)=>`<b style="${s};--n:${i}" class="${v[i]?'full':i==v.length?'cur':''}" aria-hidden="true">${esc(v[i]||'')}</b>`).join('');
+// namnet: skivan är pricken över i:et
+const NAME='<span class="logo" role="img" aria-label="SpinStreak"><span>Sp<i class="i">ı</i>n</span><span>Streak</span></span>';
 const ARM='<svg class="arm" viewBox="0 0 140 200" aria-hidden="true"><circle cx="104" cy="36" r="31" fill="#8f1248"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M104 8v28L99 116 60 166" stroke="#f1eaff" stroke-width="8"/><path d="M104 2v12" stroke="#1d1333" stroke-width="18"/><path d="M62 163 47 183" stroke="#1d1333" stroke-width="17"/></g><circle cx="104" cy="36" r="17" fill="#f1eaff"/><circle cx="104" cy="36" r="7" fill="#1d1333"/></svg>';
 const GOAL=()=>`<section class="first"><h2>Först till</h2><div class="goals">${[5,7,10].map((n,i)=>`<button data-goal="${n}" aria-pressed="${n==cfg.goal}" style="--h:${[212,259,306][i]}"><b>${n}</b>kort</button>`).join('')}</div></section>
   <section id="time"><div class="head"><h2 id="time-h">Tid att gissa</h2><output id="mins" for="min"></output><button class="sw" data-a="timer" role="switch" aria-checked="${cfg.timer}" aria-label="Timer"></button></div>
@@ -1113,7 +1123,7 @@ function form(){
  :`${err}<p class="note">Alla är med på sin egen mobil och ser spelet live. Upp till ${MAX} spelare.</p>`);
 }
 function home(){
- app.innerHTML=`<header class="deck"><h1>Låtlinjen</h1><p>Lyssna, gissa året och bygg din tidslinje.</p><div class="disc"></div>
+ app.innerHTML=`<header class="deck"><h1>${NAME}</h1><p>Lyssna, gissa året och bygg din tidslinje.</p><div class="disc"></div>
   <div class="fan" aria-hidden="true">${[1965,1977,2004].map((y,i)=>`<b style="--n:${i};--h:${hue(y)};--r:${i*9-9}deg;--y:${i==1?-6:3}px">${y}</b>`).join('')}</div>${ARM}</header>
  <div class="set">
   <div class="seg" role="group" aria-label="Spelläge"><button data-mode="" aria-pressed="${!cfg.party}">En mobil</button><button data-mode="1" aria-pressed="${cfg.party}">Party</button></div>
@@ -1695,7 +1705,7 @@ function effects(o){
 // ---------- lobbyn ----------
 function lobby(){
  const top=(h,t)=>`<header class="deck"><h1>${h}</h1><p>${t}</p><div class="disc"></div>${ARM}</header>`;
- if(!P.on)return top('Låtlinjen','Lyssna, gissa året och bygg din tidslinje.')+'<div class="set"><p class="note" role="status">Ansluter till partyt…</p><button class="quiet" data-a="stop">Avbryt</button></div>';
+ if(!P.on)return top(NAME,'Lyssna, gissa året och bygg din tidslinje.')+'<div class="set"><p class="note" role="status">Ansluter till partyt…</p><button class="quiet" data-a="stop">Avbryt</button></div>';
  const d=P.d,who=crew(),host=dj(),few=who.length<2;
  return top(esc(d.name),'Skriv in koden för att vara med.')+`<div class="set"><div class="tiles" role="img" aria-label="Partykod ${P.code}">${tiles(P.code)}</div>
   <button class="share" data-a="invite">Bjud in med en länk</button>
@@ -1726,8 +1736,8 @@ async function pushLink(b,data){
  const was=b.textContent;
  try{await navigator.clipboard.writeText(data.url);b.textContent='Länken är kopierad';setTimeout(()=>{b.textContent=was},2500)}catch(e){b.textContent=data.url}
 }
-const invite=b=>pushLink(b,{title:'Låtlinjen',text:`Joina ${P.d.name} i Låtlinjen. Koden är ${P.code}.`,url:home0()+'#'+P.code});
-const shareGame=b=>pushLink(b,{title:'Låtlinjen',text:'Gissa vilket år låten kom ut och bygg din tidslinje. Spela Låtlinjen med mig!',url:home0()});
+const invite=b=>pushLink(b,{title:'SpinStreak',text:`Joina ${P.d.name} i SpinStreak. Koden är ${P.code}.`,url:home0()+'#'+P.code});
+const shareGame=b=>pushLink(b,{title:'SpinStreak',text:'Gissa vilket år låten kom ut och bygg din tidslinje. Spela SpinStreak med mig!',url:home0()});
 async function tell(path,method,body){for(let i=0;i<4;i++)try{return await rest(path,method,body)}catch(e){await wait(800*(i+1))}}
 function quitParty(){
  const c=P.code,me=P.me;
