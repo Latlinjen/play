@@ -342,7 +342,6 @@ dialog:not([open]){pointer-events:none}
 .strip .card b{font-size:calc(1.95rem*var(--u))}
 .strip .card span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .strip .card span:first-child{-webkit-line-clamp:2}
-.strip .pend{outline:4px dashed var(--acc);outline-offset:3px}
 .deal .strip .card{animation:dealt .55s backwards cubic-bezier(.2,1.15,.35,1);animation-delay:calc(.12s + var(--n)*60ms)}
 [data-wipe] .deal .strip .card{animation-delay:calc(var(--late,0s) + var(--n)*60ms)}
 @keyframes dealt{from{transform:translate(160px,-230px) rotate(50deg)}}
@@ -674,7 +673,9 @@ main:has(.dock){padding-bottom:108px}
 #gate.off span{animation:none;opacity:0;scale:.8;transition:opacity .18s,scale .18s}
 @keyframes gate{from{opacity:0;scale:.6}}
 @keyframes breathe{50%{transform:scale(1.045)}}
-.gated{overflow:hidden}
+html{overflow-x:clip} /* då klipps det som rullar in från sidan mot sidan själv, och skärmen blir aldrig bredare */
+html:has(.gated){overflow:hidden}
+@media(min-width:860px){body:has(#gate) .deck{z-index:3}}
 .gated .set,.gated .fan{visibility:hidden}
 .gated .disc,.gated .logo i,.gated .logo i::before,.gated .logo i::after{animation-play-state:paused}
 @media(min-width:860px){.gated{background:#cc1f68}}
@@ -689,6 +690,82 @@ main:has(.dock){padding-bottom:108px}
 .tips summary b{display:block;color:var(--fg);font-size:.95rem}
 .tips p,.tips ol{margin:0;padding:0 16px 12px;font-size:.92rem}
 .tips ol{padding-left:36px;line-height:1.6}
+
+/* skivan och armen håller ihop även på bred skärm */
+@media(min-width:860px){
+ .deck{--D:min(50vw,96vh,720px);--dr:-12%;--db:-18%}
+ .disc{right:var(--dr);bottom:var(--db);width:var(--D)}
+ .arm{right:calc(var(--dr) + .239*var(--D));bottom:calc(var(--db) + .6645*var(--D));width:calc(.3355*var(--D));height:calc(.4806*var(--D))}
+}
+
+@media(min-width:860px){.lobby .tiles{margin-top:0}}
+/* ---------- sviten ---------- */
+/* kort som inte är inlåsta glöder, varmare ju fler de är */
+.strip .pend{position:relative;outline:0;box-shadow:0 0 0 calc(4px*var(--u)) var(--hot),0 0 22px 3px var(--hot)}
+.strip .pend::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 calc(6px*var(--u)) var(--hot),0 0 34px 10px var(--hot),inset 0 0 22px var(--hot);animation:glow 1.3s ease-in-out infinite alternate;pointer-events:none}
+@keyframes glow{from{opacity:0}to{opacity:.75}}
+.seat .strip .pend{box-shadow:0 0 0 calc(4px*var(--u)) var(--hot),0 0 0 calc(7px*var(--u)) #1d1333,0 0 20px 6px #fff9}
+.seat .strip .pend::after{box-shadow:0 0 0 calc(4px*var(--u)) #fff,inset 0 0 20px var(--hot)}
+/* klistermärket på bordet */
+.table{overflow-x:clip}
+.streak{position:absolute;z-index:2;display:grid;place-items:center;align-content:center;width:70px;height:70px;color:#1d1333;rotate:9deg;pointer-events:none;filter:drop-shadow(0 4px 7px #0005)}
+.streak svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--hot);animation:spin var(--sp) linear infinite}
+.streak b,.streak small{position:relative;line-height:1}
+.streak b{font-size:1.65rem;font-weight:800;letter-spacing:-.04em}
+.streak small{white-space:nowrap;margin-top:2px;font:800 .72rem Unbounded,system-ui,sans-serif;letter-spacing:-.02em}
+.table>.streak{top:-12px;right:18px}
+.seat .table>.streak{top:-10px;right:12px;width:60px;height:60px}
+.seat .streak b{font-size:1.35rem}.seat .streak small{font-size:.66rem}
+.streak.new-s,.streak.pop{animation:sticker .55s backwards cubic-bezier(.2,1.7,.4,1)}
+.streak.new-s{animation-delay:.25s}
+@keyframes sticker{from{opacity:0;scale:2.6;rotate:-30deg}}
+.streak.gone{transition:scale .3s .35s cubic-bezier(.6,-.4,.9,.5),opacity .2s .45s;scale:0;opacity:0}
+#acts small{display:block;margin-top:2px;font-size:.84rem;font-weight:500;opacity:.92}
+
+/* ---------- avslöjandet ---------- */
+#nerv{position:fixed;inset:0;z-index:14;overflow:hidden;color:#fff;text-align:center;-webkit-user-select:none;user-select:none;--w:min(41vw,27vh,220px);--cy:43%}
+#nerv[hidden]{display:none}
+#nerv i{font-style:normal}
+#nerv .bg{position:absolute;inset:0;background:#160d2a;animation:dim .2s}
+#nerv .hum,#nerv .wash{position:absolute;left:50%;top:var(--cy);width:130vmax;height:130vmax;margin:-65vmax;border-radius:50%}
+#nerv .hum{background:radial-gradient(circle,var(--hot) 0,color-mix(in srgb,var(--hot) 45%,#0000) 22%,#0000 52%);opacity:.3}
+#nerv .wash{width:240vmax;height:240vmax;margin:-120vmax;scale:0}
+#nerv:is(.good,.bad) .wash{scale:1;transition:scale .42s cubic-bezier(.2,.7,.3,1)}
+#nerv.good .wash{background:#137a45}#nerv.bad .wash{background:#b3203a}
+#nerv .card{width:100%;height:100%;min-height:0;margin:0;justify-content:center}
+#nerv .nb{position:absolute;top:var(--cy);width:calc(var(--w)*.58);height:calc(var(--w)*.82);margin:calc(var(--w)*-.41) 0 0;animation:nb .45s backwards cubic-bezier(.2,1.1,.35,1)}
+#nerv .nb .card{padding:0;border-radius:12px}
+#nerv .nb b{font-size:calc(var(--w)*.142);white-space:nowrap}
+#nerv .before{right:calc(50% + var(--w)*.57);rotate:-6deg;--dx:-140px}
+#nerv .after{left:calc(50% + var(--w)*.57);rotate:6deg;--dx:140px}
+@keyframes nb{from{opacity:0;transform:translateX(var(--dx))}}
+#nerv .spot{position:absolute;left:50%;top:var(--cy);width:var(--w);height:calc(var(--w)*1.36);margin:calc(var(--w)*-.68) 0 0 calc(var(--w)*-.5);perspective:900px}
+#nerv .jit,#nerv .fl{position:absolute;inset:0;transform-style:preserve-3d}
+#nerv .fl{transition:transform .3s cubic-bezier(.35,0,.25,1)}
+#nerv.flip .fl{transform:rotateY(180deg)}
+#nerv .fl>*{position:absolute;inset:0;border-radius:17px;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 18px 40px #0007}
+#nerv .fl>i{display:grid;place-items:center;border:5px solid #fff;background:var(--sun);color:#1d1333;font:800 calc(var(--w)*.46)/1 Unbounded,system-ui,sans-serif}
+#nerv .fl>.card{transform:rotateY(180deg);justify-content:space-between;padding:calc(var(--w)*.1) calc(var(--w)*.06);font-size:calc(var(--w)*.096);line-height:1.25}
+#nerv .fl>.card b{font-size:calc(var(--w)*.245)}
+#nerv .streak{left:50%;top:calc(var(--cy) - var(--w)*1.1);width:calc(var(--w)*.52);height:calc(var(--w)*.52);margin-left:calc(var(--w)*.31)}
+#nerv .streak b{font-size:calc(var(--w)*.2)}#nerv .streak small{font-size:max(.7rem,calc(var(--w)*.075))}
+#nerv strong{position:absolute;left:20px;right:20px;top:calc(var(--cy) + var(--w)*.88);font:800 clamp(1.5rem,7.4vw,2.6rem)/1.12 Unbounded,system-ui,sans-serif;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere}
+#nerv:is(.good,.bad) strong{font-size:clamp(2.6rem,14vw,4.6rem)}
+#nerv.leave{pointer-events:none}
+#nerv.leave>:not(.spot){opacity:0;transition:opacity .24s}
+.conf{z-index:16}
+#fx{z-index:16}
+/* årskorten i resultatet vänds först när svaret har landat */
+[data-nerv] .guessc{animation-delay:calc(1.7s + var(--n)*.18s)}
+[data-nerv] .fresh-m .full:not(:has(+.full)){animation-delay:2.3s}
+[data-nerv] .streak.new-s{animation-delay:1.55s}
+
+/* etiketten som ger ett knäpp på iPhone ligger över hela knappen */
+button:has(>.hap):not(.it){position:relative}
+.hap{position:absolute;inset:0;z-index:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.gap .hap{inset:16% -8px;z-index:2}
+.hap input{position:absolute;visibility:hidden;width:1px;height:1px;margin:0;padding:0}
+:disabled>.hap{display:none}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
@@ -696,6 +773,7 @@ main:has(.dock){padding-bottom:108px}
 <main id="app"></main>
 <dialog id="pop" aria-labelledby="pop-h"></dialog>
 <dialog id="pass" aria-labelledby="pass-h"></dialog>
+<div id="nerv" hidden></div>
 <div id="turn" aria-hidden="true" hidden></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="bub" aria-hidden="true"></div>
@@ -1180,20 +1258,20 @@ const seatOf=p=>S.p.indexOf(p),hueOf=i=>COL[i%8];
 const tilt=c=>[-5,3.5,-2.5,5,-3.5,2.5,4,-4.5][(c.y*7+c.t.length*3)%8];
 // pick: 1 = välj plats, 2 = se på när någon annan väljer
 function line(p,pick,saved){
- const c=p.c,n=seatOf(p),mineToo=p.id===P.me,tag=pick==1?'button':'span';let h='';
+ const c=p.c,n=seatOf(p),mineToo=p.id===P.me,tag=pick==1?'button':'span',hot=S.win==null&&S.pick!='bank'&&p===S.p[S.t]?S.pend.length:0;let h=''; // hot: kort som inte är inlåsta
  for(let i=0;i<=c.length;i++){
   const on=S.sel===i;
   if(pick)h+=`<${tag} class="it gap ${on?'on':''}" ${pick==1?`data-slot="${i}" aria-label="Lägg låten ${where(c,i)}"`:'aria-hidden="true"'}><span class="z"><span class="face">${on?'?':'+'}</span></span></${tag}>`;
-  if(i<c.length)h+=`<div class="it" data-id="${esc(id(c[i]))}" style="--r:${tilt(c[i])}deg;--n:${i}"><div class="z">${card(c[i],(S.res&&id(c[i])==id(S.cur)?'new ':'')+(S.pend.includes(id(c[i]))?'pend':saved?'saved':''))}</div></div>`;
+  if(i<c.length)h+=`<div class="it" data-id="${esc(id(c[i]))}" style="--r:${tilt(c[i])}deg;--n:${i}"><div class="z">${card(c[i],(S.res&&id(c[i])==id(S.cur)?'new ':'')+(hot&&S.pend.includes(id(c[i]))?'pend':saved?'saved':''))}</div></div>`;
  }
- return `<div class="table" style="--c:${hueOf(n)}"><div class="strip ${pick?'':'plain'}" tabindex="0" role="group" aria-label="${mineToo?'Dina':own(p.n)} kort, bläddra i sidled" data-w="${esc(p.id||n)}" data-sel="${pick?S.sel:null}">${h}</div>
+ return `<div class="table" style="--c:${hueOf(n)};--hot:${hotOf(hot)}">${streak(hot,S.res?'new-s':'')}<div class="strip ${pick?'':'plain'}" tabindex="0" role="group" aria-label="${mineToo?'Dina':own(p.n)} kort, bläddra i sidled" data-w="${esc(p.id||n)}" data-sel="${pick?S.sel:null}">${h}</div>
   <div class="dots" aria-hidden="true">${c.length>1?c.map(x=>`<i style="--h:${hue(x.y)}"></i>`).join(''):''}</div></div>`;
 }
 const stops=l=>[...l.children].filter(e=>e.dataset.id||e.classList.contains('on'));
 function lay(l){
  const R=REACH*(l.u=l.u||+getComputedStyle(l).getPropertyValue('--u')||1),kids=[...l.children],mid=l.scrollLeft+l.clientWidth/2,at=kids.map(e=>e.offsetLeft+e.offsetWidth/2-mid);let best=0,near=1e9;
- kids.forEach((e,i)=>{
-  const u=at[i],a=Math.min(Math.abs(u),R),k=(1+Math.cos(Math.PI*a/R))/2,x=Math.sign(u)*GROW/2*(a+R/Math.PI*Math.sin(Math.PI*a/R));
+ kids.forEach((e,i)=>{ // kortet i mitten flyttas inte alls, annars rättar det och bläddringen varandra i all evighet
+  const u=Math.abs(at[i])<1.5?0:at[i],a=Math.min(Math.abs(u),R),k=(1+Math.cos(Math.PI*a/R))/2,x=Math.sign(u)*GROW/2*(a+R/Math.PI*Math.sin(Math.PI*a/R));
   e.style.setProperty('--s',((1+GROW*k)/(1+GROW)).toFixed(4));e.style.setProperty('--x',x.toFixed(1)+'px');e.style.setProperty('--k',k.toFixed(3));
   if(Math.abs(u)<near&&(e.dataset.id||e.classList.contains('on'))){near=Math.abs(u);best=e}
  });
@@ -1256,7 +1334,7 @@ function setup(){
 addEventListener('resize',()=>{fit();app.querySelectorAll('.strip').forEach(l=>{l.u=0;if(l.cur)glide(l,l.cur,0)})});
 function choose(i){
  S.sel=i;SND.place(i);pickAt($('#tl .strip'),i);
- const b=$('[data-a=lock-in]');b.disabled=false;b.textContent='Svara: '+where(S.p[S.t].c,i);
+ const b=$('[data-a=lock-in]');b.disabled=false;b.textContent='Svara: '+where(S.p[S.t].c,i);dress();
  const one=app.classList.contains('step1');app.classList.remove('step1');heard(); // nu kommer bonusen och Svara fram
  if(one){ // på små mobiler rullas sidan så att fälten inte hamnar bakom Svara
   const under=$('.slim').getBoundingClientRect().bottom+b.offsetHeight+(far()?88:22)-innerHeight;
@@ -1317,7 +1395,7 @@ function paintYear(){
  const e=$('#yg');if(!e)return;
  swapIn('#ygo',others());
  const h=yearBox(),was=e.offsetHeight;if(e.html===h||e.kind===yearKind())return;
- e.html=h;e.kind=yearKind();e.innerHTML=h;tuner();
+ e.html=h;e.kind=yearKind();e.innerHTML=h;tuner();dress();
  const now=e.offsetHeight;if(was&&!calm)e.animate([{height:was+'px',overflow:'clip'},{height:now+'px',overflow:'clip'}],{duration:380,easing:'cubic-bezier(.2,1,.3,1)'});
 }
 // ritas bara om när läget byts, så att ratten inte hoppar medan man vrider
@@ -1392,7 +1470,7 @@ const rules=()=>`<div class="rules"><button data-a="rules" aria-expanded="false"
  <div class="roll" id="roll" inert><div><div class="in-pad">
   <p class="lead r">Lyssna på en hemlig låt och gissa när den kom ut. Lägg den på rätt plats i din tidslinje. Först till målet vinner.</p>
   <h3 class="r">Din tur</h3>
-  <ol class="steps">${step(1,212,-4,'Lyssna','Hosten är DJ och startar låten.')}${step(2,259,3,'Placera','Bläddra bland dina kort och tryck på + där du tror att låten hör hemma. Sedan kan du skriva artist och låtnamn som bonus.')}${step(3,306,-3,'Chansa eller lås in','Rätt plats? Lås in kortet, eller chansa på en låt till. Gissar du fel förlorar du alla kort som inte är inlåsta.')}</ol>
+  <ol class="steps">${step(1,212,-4,'Lyssna','Hosten är DJ och startar låten.')}${step(2,259,3,'Placera','Bläddra bland dina kort och tryck på + där du tror att låten hör hemma. Sedan kan du skriva artist och låtnamn som bonus.')}${step(3,306,-3,'Chansa eller lås in','Rätt plats? Lås in kortet, eller chansa på en låt till. Kort som glöder är inte inlåsta. Gissar du fel förlorar du alla som glöder.')}</ol>
   <h3 class="r">Polletter</h3>
   <div class="coins">${perk('swap','Bytespollett','Gissa rätt artist och låtnamn. Använd den för att byta bort en låt du inte kan. Alla börjar med en.')}${perk('lock','Säkringspollett','Gissa rätt artist, låtnamn och exakt årtal. Använd den för att låsa in dina kort mitt i en låt du inte kan.')}${perk('year','Årsmärke',`Frivilligt. När någon annan har turen kan du trycka på Gissa året och gissa i hemlighet. Närmast får märket, om det är högst ${OFF} år fel. Tre märken blir en säkringspollett. Hosten kan stänga av årsgissningen.`)}</div>
   <h3 class="r">Bra att veta</h3>
@@ -1485,7 +1563,7 @@ function take(){
  }
  return S.deck.pop();
 }
-function draw(why=''){S.cur=take();S.why=why;S.sel=S.res=S.hit=S.yg=S.tip=S.pick=null;S.out=S.heard=false;S.lost=S.end=0;S.g={a:'',t:'',y:''};S.n=(S.n||0)+1}
+function draw(why=''){S.cur=take();S.why=why;S.sel=S.res=S.hit=S.yg=S.tip=S.pick=null;S.out=S.heard=false;S.lost=S.end=S.at=0;S.g={a:'',t:'',y:''};S.n=(S.n||0)+1}
 function turn(why){
  S.pv=S.t;enlist();
  for(let i=0;i<S.p.length;i++){S.t=(S.t+1)%S.p.length;if(here(S.p[S.t].id))break}
@@ -1522,7 +1600,7 @@ function hud(p,done,me){
 const purse=p=>`<span class="purse" role="img" aria-label="${own(p.n)} polletter: ${p.b} för byte, ${p.l} för säkring">${[['swap',p.b],['lock',p.l]].map(([k,n])=>`<span><span class="coin ${k}" data-c="${k}">${ICON[k]}</span>${n}</span>`).join('')}</span>`;
 const chips=()=>S.p.map((x,i)=>{
  if(i!=S.t&&!here(x.id))return'';
- const w=i==S.t?S.pend.length:0,c=x.c.length-w;
+ const w=i==S.t&&S.pick!='bank'?S.pend.length:0,c=x.c.length-w;
  return `<span class="chip ${i==S.t?'on':''}" style="--c:${COL[i%8]};--p:${c/S.goal*100}%">${x.id===P.me?'Du':esc(x.n)} ${c}/${S.goal}${w?` (+${w})`:''}</span>`}).join('');
 // rutan runt skivan säger alltid vad som gäller: byt låt (gul), någon gissar (skivan snurrar), rätt eller fel
 const named=i=>S.p[i].id===P.me?'Du':esc(S.p[i].n);
@@ -1550,12 +1628,11 @@ function stage(){
    t:o.win!=null?'Tryck för att visa vinnaren.':(S.pick=='bank'?upNext()+'. ':'')+(own?'Tryck när alla har sett resultatet, och låt en kompis starta låten.':'Tryck för att byta låt när alla har sett resultatet.')}}
   return{c:v.c,i:v.i,h:v.h,t:(v.t?v.t+' ':'')+(go?told():ends?`Vänta. ${n} låser in sina kort.`:`Vänta. ${n} väljer mellan en ny låt och att låsa in ${kort(S.pend.length)}.`)};
  }
- const risk=S.pend.length?` ${kort(S.pend.length)} på spel.`:'';
  if(rem&&S.heard)return{c:'on'+(clipOff()?' mute':clipIdle()?' idle':''),i:'<i></i><i></i><i></i>',h:me?'Din tur!':`${n} gissar`,
-  t:(clipOff()=='err'?'Klippet gick inte att ladda.':clipOff()?'Ljudet är av i din mobil.':me?place():'Lyssna med.')+risk};
+  t:(clipOff()=='err'?'Klippet gick inte att ladda.':clipOff()?'Ljudet är av i din mobil.':me?place():'Lyssna med.')};
  if(S.heard)return{c:'on',i:'<i></i><i></i><i></i>',h:me?'Din tur!':`${n} gissar`,
-  t:(me?place():deck?'Tryck på skivan om låten har stannat.':`Låten spelas på ${own(hostName())} mobil.`)+risk};
- if(!deck)return{c:'off',i:'♪',h:me?'Din tur!':own(p.n)+' tur',t:`Vänta, ${dn} startar låten snart.${old&&!rem?' Nu hörs förra låten.':''}${risk}`};
+  t:(me?place():deck?'Tryck på skivan om låten har stannat.':`Låten spelas på ${own(hostName())} mobil.`)};
+ if(!deck)return{c:'off',i:'♪',h:me?'Din tur!':own(p.n)+' tur',t:`Vänta, ${dn} startar låten snart.${old&&!rem?' Nu hörs förra låten.':''}`};
  if(rem){
   const cs=clipState(S.cur);
   return cs=='ok'?{c:'wait',i:'▶',h:old?'Ny låt! Tryck för att starta':'Tryck för att starta låten',t:news()+' Alla hör den samtidigt.'}
@@ -1582,10 +1659,16 @@ function tipText(){
 function moves(){
  const me=mine(),p=S.p[S.t],n=S.pend.length,full=p.c.length>=S.goal,h=S.hit||{},ace=S.res&&h.a&&h.t&&h.y;
  if(!me||ready())return me&&!dj()?`<p class="sent"><b aria-hidden="true">${S.res?'✓':'♪'}</b><span>${told()}</span></p>`:'';
- return (full||ace?'':`<button class="main" data-a="more">Chansa på en låt till</button>`)+`<button class="main" data-a="bank">Lås in ${kort(n)}${full?' och vinn':' och avsluta turen'}</button>`;
+ return (full||ace?'':`<button class="main" data-a="more">Chansa på en låt till<small>Gissar du fel tappar du ${kort(n)}</small></button>`)+`<button class="main" data-a="bank">Lås in ${kort(n)}${full?' och vinn':' och avsluta turen'}</button>`;
 }
 // valet byter bara ut rutan och knapparna, så att resultatet ligger still för alla
-function picked(){const b=$('#bd'),a=$('#acts');if(!b||!a)return render();b.innerHTML=!mine()||ready()&&dj()?board():'';a.innerHTML=moves()}
+function picked(){if(tense&&!tense.open)return;const b=$('#bd'),a=$('#acts');if(!b||!a)return render();b.innerHTML=!mine()||ready()&&dj()?board():'';a.innerHTML=moves();
+ if(S.pick=='bank'){ // korten slutar glöda ett i taget
+  const l=$('#tl .table'),s=l&&l.querySelector('.streak');
+  if(l)l.querySelectorAll('.pend').forEach((e,i)=>{e.classList.remove('pend');e.style.animationDelay=i*90+'ms';e.classList.add('saved')});
+  if(s)s.classList.add('gone');
+ }
+ swapIn('#chips',chips());dress()}
 function result(me){
  const p=S.p[S.t],s=S.cur,h=S.hit||{},both=h.a&&h.t,ace=S.res&&both&&h.y;
  const mark=(ok,l)=>`<span class="chip">${ok?'✓':'✗'} ${l}</span>`;
@@ -1631,16 +1714,17 @@ function finish(){
 }
 let last='',dealt='';
 function render(){
+ if(tense&&!(S&&S.res!==null))tense.drop();
  remember();
  const view=S?'game':P?P.on?'lobby':'wait':'home';
  document.body.className=S?'':P?'home lobby':'home';
- delete app.dataset.wipe;fit();
+ delete app.dataset.wipe;delete app.dataset.nerv;fit();
  app.className=S?S.win==null?'play-pad'+(mine()?S.res===null&&S.sel===null?' step1':'':' watch')+(far()?' far':''):'':view!=last?'fresh':'';last=view;
  if(!S)P?app.innerHTML=lobby():home();
  else app.innerHTML=S.win!=null?finish():game();
  const y=$('#yg');if(y)y.kind=yearKind();
  const t=$('#tl'),who=S&&S.win==null?S.t+'|'+S.p[S.t].n:'';if(t&&who!==dealt)t.classList.add('deal');dealt=who;
- setup();
+ setup();dress();
  if(pass.open)pass.close();
  app.html='';flash=false;paintChat();tick();
 }
@@ -1664,14 +1748,16 @@ function gate(){
  const lay=()=>{ // räknar ut var skivan ska ligga och rullar in den
   const gone=calm||document.hidden?1e4:performance.now()-t0;run.forEach(a=>a.cancel());run=[];
   document.body.classList.add('gated');app.className='';
-  const d=$('.deck'),disc=$('.disc'),arm=$('.arm'),h1=d.querySelector('h1'),H=d.offsetHeight,V=innerHeight,big=wide(),mid=(big?d.offsetWidth:innerWidth)/2;
-  const r=disc.getBoundingClientRect(),up=big?0:V-H,to=big?'0px 0px':`${mid-r.x-r.width/2}px ${V*.36-(r.y+r.height/2+up)}px`;
-  const w=document.createRange();w.selectNodeContents(h1);const t=h1.getBoundingClientRect(),ht=big?'0px 0px':`${mid-t.x-w.getBoundingClientRect().width/2}px ${V*.66-t.y}px`;
-  pose={d,disc,arm,h1,p:d.querySelector('p'),H,V,big,to,ht};
-  b.style.cssText=big?`--x:${(d.offsetWidth+innerWidth)/2}px;--y:50vh`:`--x:${mid}px;--y:${Math.min(V-44,Math.max(V*.86,V*.66+t.height+52))}px`;
-  if(!big)go(d,1,[{height:V+'px'},{height:V+'px'}]);
-  go(disc,480,[{translate:big?'60% 0':`${innerWidth}px ${to.split(' ')[1]}`,easing:'cubic-bezier(.15,1.1,.35,1)'},{translate:to}]);
-  go(arm,560,[{translate:to,opacity:0},{translate:to,opacity:0,offset:.6},{translate:to,opacity:1}]);
+  const d=$('.deck'),disc=$('.disc'),arm=$('.arm'),h1=d.querySelector('h1'),V=innerHeight,big=wide(),mid=innerWidth/2,H=big?d.offsetWidth:d.offsetHeight,at=big?[.33,.6]:[.36,.66];
+  const full=big?{width:innerWidth+'px'}:{height:V+'px'};if(big)d.style.width=full.width; // den rosa ytan fyller hela skärmen och krymper sedan till sin plats
+  const r=disc.getBoundingClientRect(),c=arm.getBoundingClientRect(),up=big?0:V-H,k=big?Math.min(1,V*.46/disc.offsetWidth):1,rx=r.x+r.width/2,ry=r.y+r.height/2;
+  const to=`${mid-rx}px ${V*at[0]-ry-up}px`,ta=`${mid-rx+(k-1)*(c.x+c.width/2-rx)}px ${V*at[0]-ry-up+(k-1)*(c.y+c.height/2-ry)}px`;
+  const w=document.createRange();w.selectNodeContents(h1);const t=h1.getBoundingClientRect(),ht=`${mid-t.x-w.getBoundingClientRect().width/2}px ${V*at[1]-t.y}px`;d.style.width='';
+  pose={d,disc,arm,h1,p:d.querySelector('p'),H,V,big,to,ta,k,ht,full};
+  b.style.cssText=`--x:${mid}px;--y:${Math.min(V-44,Math.max(V*.86,V*at[1]+t.height+52))}px`;
+  go(d,1,[full,full]);
+  go(disc,480,[{translate:`${innerWidth}px ${to.split(' ')[1]}`,scale:k,easing:'cubic-bezier(.15,1.1,.35,1)'},{translate:to,scale:k}]);
+  go(arm,560,[{translate:ta,scale:k,opacity:0},{translate:ta,scale:k,opacity:0,offset:.6},{translate:ta,scale:k,opacity:1}]);
   go(arm.querySelector('g'),1,[{transform:'rotate(-58deg)'},{transform:'rotate(-58deg)'}]);
   go(h1,640,[{translate:ht,opacity:0,scale:.7},{translate:ht,opacity:0,scale:.7,offset:.45,easing:'cubic-bezier(.2,1.6,.4,1)'},{translate:ht,opacity:1,scale:1}]);
   go(pose.p,1,[{opacity:0},{opacity:0}]);
@@ -1682,14 +1768,14 @@ function gate(){
  b.onclick=()=>{
   if(still!==lay)return;
   still=null;removeEventListener('resize',lay);b.classList.add('off');overture();
-  const old=run,hit=LAND+300+BIG*1000,T=hit+620,{d,disc,arm,h1,p,H,V,big,to,ht}=pose,out='cubic-bezier(.7,0,.2,1)';run=[];
+  const old=run,hit=LAND+300+BIG*1000,T=hit+620,{d,disc,arm,h1,p,H,big,to,ta,k,ht,full}=pose,out='cubic-bezier(.7,0,.2,1)';run=[];
   const end=()=>{b.remove();app.inert=false;app.style.removeProperty('--wait');if(app.className=='fresh')app.className=''};
   document.body.classList.remove('gated');
   if(calm){old.forEach(a=>a.cancel());return end()}
   const n=LAND/T,o=hit/T,fall=(e,from,to2)=>go(e,T,[from,{...from,offset:o,easing:out},to2]);
-  app.style.setProperty('--wait',(big?.3:(hit+180)/1000)+'s');app.className='fresh';
-  if(!big)fall(d,{height:V+'px'},{height:H+'px'});
-  fall(disc,{translate:to},{translate:'0px 0px'});fall(arm,{translate:to},{translate:'0px 0px'});
+  app.style.setProperty('--wait',(hit+180)/1000+'s');app.className='fresh';
+  fall(d,full,big?{width:H+'px'}:{height:H+'px'});
+  fall(disc,{translate:to,scale:k},{translate:'0px 0px',scale:1});fall(arm,{translate:ta,scale:k},{translate:'0px 0px',scale:1});
   go(arm.querySelector('g'),T,[{transform:'rotate(-58deg)',easing:'cubic-bezier(.5,0,.6,1)'},{transform:'rotate(3deg)',offset:n},{transform:'rotate(3deg)',offset:o+.08,easing:'ease-in-out'},{transform:'rotate(-20deg)'}]);
   fall(h1,{translate:ht},{translate:'0px 0px'});
   go(p,T,[{opacity:0},{opacity:0,offset:.9},{opacity:1}]);
@@ -1715,6 +1801,7 @@ const newTurn=()=>!!S&&S.win==null&&S.res===null&&S.why!='more'&&S.why!='swap'&&
 const view=()=>{render();scrollTo(0,0)};
 const next=()=>newTurn()?announce(view):(view(),Promise.resolve()); // efter ett drag: med animation om någon annan ska spela
 function announce(swap,from){
+ if(tense)tense.drop();
  if(document.hidden||cast){if(cast)shown=tkey();if(swap)swap();return Promise.resolve()} // syns inte skärmen visas den när man kommer tillbaka
  shown=tkey();
  const w=$('#turn'),me=mine(),p=S.p[S.t],say=me?'Din tur!':own(p.n)+' tur',cx=innerWidth/2,cy=innerHeight*.4,D=me?210:170;
@@ -1852,15 +1939,18 @@ function answer(out){
  if(S.year)judge();
  const both=S.hit.a&&S.hit.t;
  if(both)p.b++;if(both&&S.hit.y)p.l++;
- moved();cheer();
+ S.at=Date.now()+P.skew+nervMs();
+ commit();nerv(()=>{render();scrollTo(0,0);cheer()});
 }
-function cheer(){
- if(S.res){confetti();SND.good()}else SND.bad();
+function cheer(){ // körs när kortet vänds. Polletterna kommer när kortet har landat.
+ if(tense&&!tense.turned)return;
+ const z=tense?HOLD:0;
+ if(S.res){confetti();SND.good(S.pend.length)}else SND.bad();
  navigator.vibrate?.(S.res?80:[60,60,60]);
- if(S.hit.a&&S.hit.t){fly('swap',false,700,S.t);if(S.hit.y)fly('lock',false,1700,S.t)}
+ if(S.hit.a&&S.hit.t){fly('swap',false,z+700,S.t);if(S.hit.y)fly('lock',false,z+1700,S.t)}
  const my=S.yg&&S.yg.find(g=>S.p[g[0]].id===P.me);
- if(my&&my[2])setTimeout(()=>SND.earn(),1100);
- if(my&&my[2]==2)fly('lock',false,1900);
+ if(my&&my[2])setTimeout(()=>SND.earn(),z+1100);
+ if(my&&my[2]==2)fly('lock',false,z+1900);
 }
 
 // ---------- musiken: allt byggs i mobilen, inga ljudfiler ----------
@@ -1967,7 +2057,31 @@ function engine(ac){
   lick(a,{m:52,len:.09,pop:.35,wah:[700,2600,.01]});clap(a,.22);
   lick(b,{m:40,from:45,len:.7,glide:.05,vol:1.1,wah:[2600,2600,.02]});kick(limit,b,.9);
  }
- return{scene,step,needle};
+ // nervös subbas inför svaret: tonen vacklar allt snabbare och högre upp, och bryts tvärt
+ // sågtanden och distortionen ger övertoner, för en mobilhögtalare klarar inte själva subben
+ function nerve(t,dur,n){
+  const pre=G(.6),d=drive(5),lp=F('lowpass',500,5),mid=F('peaking',520,1),out=G(0),low=G(.42),lfo=ac.createOscillator(),sway=G(8),end=t+dur+.15,root=31+Math.min(5,n);
+  mid.gain.value=9;chain(pre,d,lp,mid,out,limit);chain(low,out);lfo.connect(sway);
+  const os=[['sawtooth',1,-8],['sawtooth',1,8],['square',2,0],['sine',1,0,1]].map(([ty,k,c,clean])=>{
+   const v=G(k==2?.5:1),o=osc(ty,hz(root)*k,t,end,v);v.connect(clean?low:pre);o.detune.value=c;sway.connect(o.detune);return[o,k]});
+  lfo.frequency.setValueAtTime(5,t);lfo.frequency.linearRampToValueAtTime(13,t+dur);lfo.start(t);lfo.stop(end);
+  sway.gain.setValueAtTime(8,t);sway.gain.linearRampToValueAtTime(70,t+dur);
+  lp.frequency.setValueAtTime(500,t);lp.frequency.exponentialRampToValueAtTime(2200,t+dur);
+  const W=[0,1,0,-1,1,3,0,2,-1,4,1,5,2,6];
+  steps(dur*1000).forEach(([ms,l],i)=>{
+   const a=t+ms/1000,k=ms/1000/dur,m=root+W[i%W.length]*(1+.8*k)+3*k,v=.13+.1*k;
+   os.forEach(([o,x])=>o.frequency.setTargetAtTime(hz(m)*x,a,.018));
+   out.gain.setTargetAtTime(v,a,.01);out.gain.setTargetAtTime(v*.3,a+l/1000*.62,.03);
+  });
+  out.gain.setTargetAtTime(0,t+dur,.012);
+  return{stop(){const x=ac.currentTime;out.gain.cancelScheduledValues(x);out.gain.setTargetAtTime(0,x,.01)}};
+ }
+ // svaret: basen landar på grundtonen, eller tappar greppet och faller
+ function verdict(t,ok,n){
+  if(ok){const m=36+2*Math.min(5,n-1);kick(limit,t,.85);lick(t,{m,from:m-5,len:.34,glide:.04,vol:1.3,wah:[2400,3000,.02]});clap(t,.16)}
+  else{kick(limit,t,.7);lick(t,{m:33,from:35,len:.75,fall:11,vol:1.35,wah:[2000,2300,.02]})}
+ }
+ return{scene,step,needle,nerve,verdict};
 }
 
 // Lobbymusiken låter som om den spelas i rummet bredvid. WALL: hur mycket väggen släpper igenom.
@@ -2027,6 +2141,107 @@ function door(){ // partyt startar: dörren öppnas, musiken blir klar och tonar
 }
 document.addEventListener('visibilitychange',()=>jam());
 addEventListener('click',()=>{if(ac)ac.resume().then(jam,()=>{})});
+// ---------- sviten: kort som inte är inlåsta glöder, och ett klistermärke räknar dem ----------
+const HOT=['#ffd23f','#ffd23f','#ffbe33','#ff9d2b','#ff7d26','#ff5f33'],hotOf=n=>HOT[Math.min(5,Math.max(0,n))];
+const STAR='M'+Array.from({length:32},(_,i)=>{const a=i*Math.PI/16,r=i%2?42.5:50;return(50+r*Math.cos(a)).toFixed(1)+' '+(50+r*Math.sin(a)).toFixed(1)}).join('L')+'Z';
+const streak=(n,x='')=>n>1?`<span class="streak ${x}" style="--hot:${hotOf(n)};--sp:${(22/n).toFixed(1)}s" role="img" aria-label="${n} rätt i rad"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${STAR}"/></svg><b>${n}</b><small>i rad</small></span>`:'';
+Object.assign(SND,{
+ // ljuset i ljudet stiger två halvtoner för varje kort i sviten
+ good(n=1){const k=2**(Math.min(5,n-1)/6);[523,659,784,...(n>2?[1047]:[]),...(n>4?[1319]:[])].forEach((f,i)=>tone(f*k,i*.085,.3,'triangle'))},
+ // ett klick för varje kort som låses in, och sedan låset
+ bank(n=1){const m=Math.min(6,n);for(let i=0;i<m;i++){tone(392*2**(i/6),i*.09,.1,'triangle',.14);noise(i*.09,.02,3200,.04)}const t=m*.09+.02;tone(150,t,.14,'square',.09,60);[587,880,1175].forEach(f=>tone(f,t+.05,.7,'sine',.08))}
+});
+
+// ---------- avslöjandet: kortet ligger dolt mellan sina grannar, basen blir orolig, tystnar, och kortet vänds ----------
+// Alla mobiler vänder kortet vid samma klockslag, S.at. Vyn under byts medan kortet ännu är dolt.
+const HOLD=1150,REST=170; // ms: så länge svaret visas, och så länge det är tyst före svaret
+let tense=null;
+const stake=()=>S.res?S.pend.length-1:S.lost; // kort på spel före svaret
+const nervMs=()=>1500+200*Math.min(5,stake());
+const placed=()=>!!S.tip&&!!(S.tip.l||S.tip.r);
+const steps=ms=>{const o=[];for(let t=0;t<ms-60;){const l=250-165*(t/ms);o.push([t,Math.min(l,ms-t)]);t+=l}return o}; // pulserna kommer allt tätare
+function nerv(swap){
+ const D=nervMs(),off=S.at?S.at-Date.now()-P.skew:D;
+ if(document.hidden||!placed()||P.clocked&&off<-1500){swap();return}
+ if(tense)tense.drop();
+ const left=P.clocked?Math.min(D,Math.max(500,off)):D,w=$('#nerv'),n=stake(),ok=S.res,me=mine(),name=esc(S.p[S.t].n),nb=(y,s)=>y?`<div class="nb ${s}"><div class="card" style="--h:${hue(y)}"><b>${y}</b></div></div>`:'';
+ w.className='';w.style.cssText=`--hot:${hotOf(n)}`;
+ w.innerHTML=`<i class="bg"></i><i class="hum"></i><i class="wash"></i>${nb(S.tip.l,'before')}${nb(S.tip.r,'after')}<div class="spot"><div class="jit"><div class="fl"><i>?</i>${card(S.cur)}</div></div></div>${streak(n)}<strong role="status">${S.out?'Tiden är ute!':me?'Har du rätt?':`Har ${name} rätt?`}</strong>`;
+ const q=s=>w.querySelector(s),spot=q('.spot'),jit=q('.jit'),fl=q('.fl'),say=q('strong'),T=[],late=(f,ms)=>T.push(setTimeout(f,ms));
+ const from=$('#tl .gap.on .face'),fr=from&&from.getBoundingClientRect();
+ let snd=null,step=0,gone=false;
+ const it=tense={open:false,turned:false,drop,end(){turn1();show1();drop()}};
+ if(app.contains(document.activeElement))document.activeElement.blur(); // tangentbordet ska inte ligga i vägen
+ if(pass.open)pass.close();if(mineOpen)flap(false);
+ w.hidden=false;app.inert=true;if(far())clip.muted=true;
+ function drop(){
+  if(gone)return;gone=true;T.forEach(clearTimeout);if(snd)snd.stop();if(tense===it)tense=null;
+  clip.muted=false;app.inert=false;w.hidden=true;w.innerHTML='';const f=$('.facit .card');if(f)f.style.visibility='';
+ }
+ function turn1(){if(step<1){step=1;it.open=true;swap();if(!gone)app.dataset.nerv=1}} // vyn under, medan den inte syns
+ function show1(){ // kortet vänds
+  if(gone||step>1)return;step=2;it.turned=true;
+  clip.muted=false;
+  if(fx&&ac.state=='running'&&!hush())fx.verdict(ac.currentTime+.01,ok,n+1);
+  w.classList.add('flip',ok?'good':'bad');say.textContent=ok?'Rätt!':'Fel!';
+  cheer();
+  if(calm)return;
+  const s=q('.streak');
+  say.animate([{scale:.4},{scale:1.12,offset:.6},{scale:1}],{duration:380,easing:'ease-out'});
+  if(ok){
+   jit.animate([{scale:1.12},{scale:1.24,offset:.35},{scale:1.06}],{duration:460,easing:'cubic-bezier(.3,.8,.3,1)',fill:'forwards'});
+   if(s)s.remove();say.insertAdjacentHTML('beforebegin',streak(n+1,'pop'));
+  }else{
+   jit.animate([{translate:'0'},{translate:'-18px'},{translate:'16px'},{translate:'-11px'},{translate:'7px'},{translate:'0'}],{duration:430,delay:90});
+   jit.animate([{scale:1.12},{scale:1}],{duration:300,fill:'forwards'});
+   if(s)s.animate([{translate:'0 0',rotate:'0deg'},{translate:'10px -34px',rotate:'16deg',offset:.22,easing:'cubic-bezier(.5,0,.9,.6)'},{translate:`46px ${innerHeight}px`,rotate:'120deg'}],{duration:900,fill:'forwards'});
+  }
+ }
+ function land(){ // kortet flyttar till sin plats i resultatet
+  if(gone||step!==2)return;step=3;w.classList.add('leave');
+  const f=$('.facit .card'),a=f&&f.getBoundingClientRect(),b=spot.getBoundingClientRect(),k=a?a.width/b.width:1;
+  if(!a||calm)return late(drop,calm?0:260);
+  f.style.visibility='hidden';
+  jit.getAnimations().forEach(x=>x.cancel());
+  spot.animate([{translate:'0px 0px',scale:1.06},{translate:`${a.x+a.width/2-b.x-b.width/2}px ${a.y+a.height/2-b.y-b.height/2}px`,scale:k}],{duration:360,easing:'cubic-bezier(.3,.9,.3,1)',fill:'forwards'}).finished.then(drop,drop);
+  late(drop,520);
+ }
+ w.onclick=()=>land(); // när kortet är vänt går det att trycka vidare
+ // ljudet
+ if(!hush()&&ac&&ac.state=='running'){fx=fx||engine(ac);snd=fx.nerve(ac.currentTime+.03,Math.max(.25,(left-REST)/1000-.03),n)}
+ const pulse=steps(left-REST);
+ if(me)navigator.vibrate?.(pulse.flatMap(([,l])=>[16,Math.max(20,Math.round(l)-16)]));
+ if(!calm){
+  const b=spot.getBoundingClientRect(),run=left-REST;
+  spot.animate([fr&&fr.width?{translate:`${fr.x+fr.width/2-b.x-b.width/2}px ${fr.y+fr.height/2-b.y-b.height/2}px`,scale:fr.width/b.width}:{translate:'0 40px',scale:.5},{translate:'0px 0px',scale:1}],{duration:340,easing:'cubic-bezier(.2,1.2,.4,1)'});
+  // kortet darrar i takt med pulsen, mer och mer, och står sedan helt stilla
+  const fr2=[{rotate:'0deg',scale:1,offset:0}];
+  pulse.forEach(([t,l],i)=>{const k=t/run,v=(1.2+6*k*k)*(i%2?1:-1);fr2.push({rotate:v+'deg',scale:1.03+.1*k,offset:Math.min(.999,(t+l*.3)/run)},{rotate:-v*.4+'deg',scale:1+.09*k,offset:Math.min(.9995,(t+l*.85)/run)})});
+  fr2.push({rotate:'0deg',scale:1.12,offset:1});jit.animate(fr2,{duration:run,fill:'forwards'});
+  const hum=q('.hum');hum.animate(pulse.flatMap(([t,l])=>[{scale:.8+.5*t/run,opacity:.45+.5*t/run,offset:Math.min(.998,t/run)},{scale:.62+.4*t/run,opacity:.2+.3*t/run,offset:Math.min(.999,(t+l*.9)/run)}]).concat({scale:.5,opacity:.1,offset:1}),{duration:run,fill:'forwards'});
+ }
+ late(()=>scrollTo(0,0),240); // rullas upp medan vyn är täckt, så att inget hoppar när den byts
+ late(turn1,left-120);late(()=>w.classList.add('flip'),left);late(show1,left+130);late(land,left+HOLD);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&tense)tense.end()});
+
+// ---------- ett litet knäpp i fingret när man trycker ----------
+// Android vibrerar. iPhone har ingen vibration för webbsidor, men ger ett knäpp när fingret trycker på en etikett till ett reglage.
+// Därför läggs en osynlig etikett över knapparna. Den stör inte bläddringen, vilket själva reglaget hade gjort.
+const TAPS='.gap[data-slot],[data-a=lock-in],[data-a=more],[data-a=bank],.hud [data-a=swap],.hud [data-a=lock],[data-a=year],[data-a=begin]';
+const KNACK=!navigator.vibrate&&'switch' in HTMLInputElement.prototype;
+function dress(){
+ if(!KNACK)return;
+ app.querySelectorAll(TAPS).forEach(b=>{
+  if(b.querySelector('.hap'))return;
+  const l=document.createElement('label'),i=document.createElement('input');
+  l.className='hap';l.setAttribute('aria-hidden','true');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.append(i);b.append(l);
+  let came=false;
+  // trycket träffar etiketten, som skickar det vidare till reglaget (där kommer knäppet) och därifrån till knappen
+  l.onclick=e=>{if(e.target===i)return;e.stopPropagation();came=false;setTimeout(()=>{if(!came&&!b.disabled)b.click()},0)};
+  i.onclick=e=>{came=true;if(b.disabled)e.stopPropagation()};
+ });
+}
 
 // ---------- party: mobilerna delar läget via Firebase ----------
 // parties/KOD: name, host, goal, time, pl (spelare), g (läget), play (när hosten startade låten), live (det som gissas just nu), yg (årsgissningarna)
@@ -2155,7 +2370,10 @@ function update(){
   const show=()=>{if(same&&S.res!==null&&o.pick!==S.pick&&!flash)picked(),tick();else render();if(!same)scrollTo(0,0);if(was)effects(o)};
   if(!was)shown=tkey(); // nyss öppnat: turen visas utan animation
   const coin=o&&o.gid==S.gid&&S.ev&&(!o.ev||o.ev.id!=S.ev.id); // polletten visas först och turen när popupen stängs
-  if(newTurn()&&!coin)announce(()=>{if(P&&S)show()});else show();
+  if(tense&&(!o||o.gid!=S.gid||o.n!=S.n))tense.drop();
+  if(tense&&!tense.open)return; // kortet är inte vänt än, det nya syns när det vänds
+  const facit=was&&o&&o.gid==S.gid&&o.n==S.n&&o.res===null&&S.res!==null;
+  if(newTurn()&&!coin)announce(()=>{if(P&&S)show()});else if(facit)nerv(()=>{if(P&&S)show()});else show();
   return;
  }
  else if(g.w===S.w)P.base=Math.max(P.base,g.rev);
@@ -2175,7 +2393,7 @@ function derive(news){
 }
 const swapIn=(q,h)=>{const e=$(q);if(e&&e.html!==h){e.html=h;e.innerHTML=h}};
 function paint(){ // ritar bara om det som ändrats, så att den som skriver inte blir störd
- if(!S||S.win!=null)return;
+ if(!S||S.win!=null||tense&&!tense.open)return;
  swapIn('#chips',chips());
  if(S.res===null){
   heard();
@@ -2191,14 +2409,14 @@ function paint(){ // ritar bara om det som ändrats, så att den som skriver int
 // ---------- läget skickas som en kort text ----------
 const b36=a=>a.map(c=>SONGS.indexOf(c).toString(36).padStart(2,'0')).join('');
 const un36=s=>(String(s||'').match(/../g)||[]).map(x=>SONGS[parseInt(x,36)]).filter(Boolean);
-const pack=()=>JSON.stringify({r:S.rev,w:S.w,by:S.by,id:S.gid,n:S.n,t:S.t,goal:S.goal,time:S.time,win:S.win,res:S.res,out:S.out,lost:S.lost,why:S.why,pv:S.pv,pk:S.pick,hit:S.hit,yg:S.yg,tip:S.tip,year:S.year?1:0,ev:S.ev&&{...S.ev,s:b36([S.ev.s])},cur:b36([S.cur]),pend:b36(S.pend.map(x=>BY.get(x))),deck:b36(S.deck),p:S.p.map(p=>[p.id,p.n,b36(p.c),p.b,p.l,p.m])});
+const pack=()=>JSON.stringify({r:S.rev,w:S.w,by:S.by,id:S.gid,n:S.n,t:S.t,goal:S.goal,time:S.time,win:S.win,res:S.res,out:S.out,lost:S.lost,at:S.at,why:S.why,pv:S.pv,pk:S.pick,hit:S.hit,yg:S.yg,tip:S.tip,year:S.year?1:0,ev:S.ev&&{...S.ev,s:b36([S.ev.s])},cur:b36([S.cur]),pend:b36(S.pend.map(x=>BY.get(x))),deck:b36(S.deck),p:S.p.map(p=>[p.id,p.n,b36(p.c),p.b,p.l,p.m])});
 function unpack(str){
  let o;try{o=JSON.parse(str)}catch(e){}
  if(!o||!Array.isArray(o.p))return null;
  const int=(x,hi=1e9)=>Math.min(hi,Math.max(0,Math.trunc(+x)||0)),e=o.ev,es=e&&un36(e.s)[0],cur=un36(o.cur)[0];
  const p=o.p.map(([i,n,c,b,l,m])=>({id:String(i),n:String(n).slice(0,14),c:un36(c),b:int(b),l:int(l),m:int(m,MARKS-1)}));
  if(!p.length||!cur)return null;
- return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),why:String(o.why||''),pick:o.pk=='more'||o.pk=='bank'?o.pk:null,pv:o.pv==null?null:int(o.pv,p.length-1),hit:o.hit||{},yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,year:!!o.year,tip:o.tip?{y:String(o.tip.y||'').slice(0,4),l:int(o.tip.l,9999),r:int(o.tip.r,9999)}:null,
+ return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),at:int(o.at,9e12),why:String(o.why||''),pick:o.pk=='more'||o.pk=='bank'?o.pk:null,pv:o.pv==null?null:int(o.pv,p.length-1),hit:o.hit||{},yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,year:!!o.year,tip:o.tip?{y:String(o.tip.y||'').slice(0,4),l:int(o.tip.l,9999),r:int(o.tip.r,9999)}:null,
   ev:es?{id:String(e.id),k:e.k=='lock'?'lock':'swap',s:es,who:int(e.who,p.length-1),c:int(e.c)}:null,cur,pend:un36(o.pend).map(id),deck:un36(o.deck),p,sel:null,g:{a:'',t:'',y:''},heard:false,end:0};
 }
 function commit(){S.rev=(S.rev||0)+1;S.w=P.me+rnd();S.by=P.me;P.d.g=pack();push();follow();scout();jam()}
@@ -2452,6 +2670,7 @@ function follow(){
 function startClip(from=0){
  const k=now.k;if(!k)return;
  if(clip.src!==now.u)clip.src=now.u;
+ if(!tense)clip.muted=false;
  try{clip.currentTime=from}catch(e){}
  try{if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:'Hemlig låt',artist:'SpinStreak'})}catch(e){}
  return clip.play().then(()=>{armed=true;off='';session();paintClip()},e=>{
@@ -2638,6 +2857,7 @@ app.onclick=async ev=>{
  }
  const b=ev.target.closest('button');if(!b)return;
  const d=b.dataset,a=d.a;
+ if(b.matches(TAPS))navigator.vibrate?.(14);
  if(d.re){b.animate([{scale:1},{scale:1.35},{scale:1}],{duration:260});return react(+d.re)}
  if(a=='mine'){SND.slide(!mineOpen);return flap(!mineOpen)}
  if(a=='chat'){if(mineOpen)flap(false);return openChat(true)}
@@ -2686,7 +2906,7 @@ app.onclick=async ev=>{
  }
  if(a=='more'||a=='bank'){
   if(!S.res||S.pick)return;
-  S.pick=a;if(a=='bank')SND.earn();commit();picked();if(dj())scrollTo(0,0);
+  S.pick=a;if(a=='bank')SND.bank(S.pend.length);commit();picked();if(dj())scrollTo(0,0);
  }
 };
 
