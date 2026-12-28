@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>SpinStreak ljudtest</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px 16px 48px;background:#171233;color:#fff;font:16px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:480px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px}
+p{margin:0 0 16px;color:#c9c4e8}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #322a5c}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+.play{flex:none;width:56px;height:56px;border-radius:50%;background:#ffd23f;color:#171233;font-size:20px;font-weight:700}
+.play:disabled{background:#322a5c;color:#8d86b8}
+.info{flex:1;min-width:0}
+.info b{display:block}
+.info small{display:block;color:#a9a3d0;overflow-wrap:anywhere}
+.show{background:none;color:#ffd23f;padding:4px 0;text-decoration:underline}
+#again{margin-top:20px;width:100%;padding:14px;border-radius:12px;background:#322a5c}
+</style>
+</head>
+<body>
+<main>
+<h1>Ljudtest</h1>
+<p>Tryck på en skiva och lyssna. Visa sedan låten och kolla att det är rätt version. Förhandsklipp från Deezer.</p>
+<p id="sum" role="status">Hämtar klippen…</p>
+<ol id="list"></ol>
+<button id="again">Hämta klippen igen</button>
+</main>
+<script>
+const SONGS=[[1975, "Queen", "Bohemian Rhapsody"], [1982, "Michael Jackson", "Billie Jean"], [1982, "Gyllene Tider", "Sommartider"], [2000, "Håkan Hellström", "Känn ingen sorg för mig Göteborg"], [2010, "Robyn", "Dancing On My Own"], [1983, "Cyndi Lauper", "Girls Just Want to Have Fun"], [2011, "Eric Saade", "Popular"], [1988, "Mauro Scocco", "Sarah"], [2010, "Bruno Mars", "Just the Way You Are"], [1997, "Eagle-Eye Cherry", "Save Tonight"], [2017, "Ed Sheeran", "Perfect"], [1987, "Lena Philipsson", "Dansa i neon"]];
+const au=new Audio();au.preload='auto';
+const found=[];let now=-1,t0=0,n=0;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/ - .*$/,'').replace(/[^a-z0-9]/g,'');
+const BAD=/remix|live|karaoke|tribute|instrumental|sped up|slowed|cover|acoustic/i;
+
+/* Deezer skickar inga CORS-huvuden, så svaret hämtas som ett skript (JSONP) */
+function ask(q){return new Promise((ok,no)=>{
+  const cb='dz'+(++n),s=document.createElement('script');
+  const done=()=>{clearTimeout(tm);s.remove();window[cb]=()=>{}};
+  const tm=setTimeout(()=>{done();no(Error('inget svar'))},8000);
+  window[cb]=d=>{done();d&&d.data?ok(d.data):no(Error(d&&d.error&&d.error.message||'konstigt svar'))};
+  s.onerror=()=>{done();no(Error('kunde inte nå Deezer'))};
+  s.src='https://api.deezer.com/search?limit=15&output=jsonp&callback='+cb+'&q='+encodeURIComponent(q);
+  document.head.appendChild(s);
+})}
+function best(list,artist,title){
+  const a=norm(artist),t=norm(title);
+  const score=x=>{
+    const xa=norm(x.artist.name),xt=norm(x.title);
+    if(!x.preview||!(xa.includes(a)||a.includes(xa)))return -1;
+    if(!(xt.startsWith(t)||t.startsWith(xt)))return -1;
+    return (xt===t?4:0)+(xa===a?2:0)+(BAD.test(x.title)&&!BAD.test(title)?0:8);
+  };
+  return list.map(x=>[score(x),x]).filter(p=>p[0]>=0).sort((p,q)=>q[0]-p[0]).map(p=>p[1])[0];
+}
+function row(i){
+  const li=$('#list').children[i],f=found[i];
+  li.querySelector('.play').disabled=!(f&&f.preview);
+  li.querySelector('.st').textContent=!f?'Hämtar…':f.preview?'Klippet är klart':f.err;
+}
+async function load(){
+  au.pause();found.length=0;
+  SONGS.forEach((_,i)=>row(i));
+  let ok=0;
+  for(let i=0;i<SONGS.length;i++){
+    const [,a,t]=SONGS[i],clean=s=>s.replace(/["’']/g,' ');
+    try{
+      let hit=best(await ask(`artist:"${clean(a)}" track:"${clean(t)}"`),a,t);
+      if(!hit)hit=best(await ask(a+' '+t),a,t);
+      found[i]=hit||{err:'Hittades inte på Deezer'};
+    }catch(e){found[i]={err:'Fel: '+e.message}}
+    if(found[i].preview)ok++;
+    row(i);
+    $('#sum').textContent=`${ok} av ${i+1} klipp hittade`;
+  }
+}
+function icons(){[...document.querySelectorAll('.play')].forEach((b,i)=>{
+  const on=i===now&&!au.paused;b.textContent=on?'■':'▶';b.setAttribute('aria-label',(on?'Stoppa':'Spela')+' låt '+(i+1));
+})}
+const say=(i,s)=>$('#list').children[i].querySelector('.st').textContent=s;
+$('#list').innerHTML=SONGS.map((s,i)=>`<li><button class="play" disabled>▶</button><div class="info"><b>Låt ${i+1}</b><small class="st"></small><button class="show">Visa låten</button></div></li>`).join('');
+$('#list').addEventListener('click',e=>{
+  const li=e.target.closest('li');if(!li)return;
+  const i=[...li.parentNode.children].indexOf(li),f=found[i];
+  if(e.target.matches('.play')){
+    if(now===i&&!au.paused){au.pause();return}
+    if(now>=0&&found[now])row(now);
+    now=i;t0=performance.now();au.src=f.preview;say(i,'Startar…');
+    /* play() måste anropas direkt i trycket, annars stoppar iPhone ljudet */
+    au.play().catch(err=>say(i,'Kunde inte spela: '+err.name));
+  }
+  if(e.target.matches('.show')){
+    const [y,a,t]=SONGS[i];
+    e.target.outerHTML=`<small>Ska vara: ${esc(a)}, ${esc(t)} (${y})</small>`+(f&&f.preview?`<small>Deezer spelar: ${esc(f.artist.name)}, ${esc(f.title)}</small>`:'');
+  }
+});
+au.addEventListener('playing',()=>{say(now,`Spelar, startade efter ${((performance.now()-t0)/1000).toFixed(1)} s`);icons()});
+au.addEventListener('pause',icons);
+au.addEventListener('error',()=>{if(now>=0)say(now,'Ljudet gick inte att ladda. Hämta klippen igen.')});
+$('#again').onclick=load;
+icons();load();
+</script>
+</body>
+</html>
