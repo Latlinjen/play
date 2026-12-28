@@ -643,6 +643,21 @@ main:has(.dock){padding-bottom:108px}
 @keyframes bub{0%{opacity:0;transform:translateY(20px) scale(.8)}5%,92%{opacity:1;transform:none}100%{opacity:0}}
 @media(max-width:374px){.far .emo button{width:38px;font-size:1.4rem}}
 @media(max-width:350px){.far .emo button{width:33px;font-size:1.3rem}.mini-f{flex-basis:50px;font-size:.68rem}.stage.idle .l1{display:none}.stage.idle .replay{padding:0}}
+
+/* ---------- startskärmen och lobbymusiken ---------- */
+#gate{position:fixed;inset:0;z-index:14;padding:0;border:0;border-radius:0;background:none;color:#1d1333}
+#gate:active{transform:none}
+#gate:focus-visible{outline-offset:-8px;outline-color:#fff}
+#gate span{position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;padding:17px 30px;border-radius:99px;background:var(--sun);font:800 1.05rem Unbounded,system-ui,sans-serif;white-space:nowrap;animation:gate .5s .55s backwards cubic-bezier(.2,1.5,.4,1),breathe 2.4s 1.3s infinite ease-in-out}
+#gate:active span{scale:.95}
+#gate.off span{animation:none;opacity:0;scale:.8;transition:opacity .18s,scale .18s}
+@keyframes gate{from{opacity:0;scale:.6}}
+@keyframes breathe{50%{transform:scale(1.045)}}
+.gated{overflow:hidden}
+.gated .set,.gated .fan{visibility:hidden}
+.gated .disc,.gated .logo i,.gated .logo i::before,.gated .logo i::after{animation-play-state:paused}
+@media(min-width:860px){.gated{background:#cc1f68}}
+.beat{margin-top:20px;padding:0 4px}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
@@ -1008,7 +1023,7 @@ const id=c=>c.a+'|'+c.t,BY=new Map(SONGS.map(s=>[id(s),s]));
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const store=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
 let S=null,P=null,busy=false,flash=false,sec=0; // S = spelet, P = partyt
-let cfg={far:false,opt:'',name:'',title:'',goal:10,timer:true,min:2,years:true,...load(MENU)};
+let cfg={far:false,mf:true,ml:false,opt:'',name:'',title:'',goal:10,timer:true,min:2,years:true,...load(MENU)};
 const keep=()=>store(MENU,cfg);cfg.far=!!cfg.far;
 store('latlinjen2'); // omgång från det gamla en-mobilsläget
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -1593,24 +1608,61 @@ const moved=()=>{commit();render();scrollTo(0,0)};
 
 // ---------- startsekvens och övergångar ----------
 const wide=()=>matchMedia('(min-width:860px)').matches;
-// när sidan öppnas: skivan rullar in på en helrosa skärm, armen fälls ner och allt landar i menyn
-function intro(){
- const d=$('.deck');if(!d||calm||document.hidden)return;
- const disc=$('.disc'),arm=$('.arm'),h1=d.querySelector('h1'),p=d.querySelector('p'),H=d.offsetHeight,V=innerHeight,big=wide(),mid=(big?d.offsetWidth:innerWidth)/2;
- const full=big?0:V-H,box=e=>{const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}};
- const c=box(disc),to=big?'0px 0px':`${mid-c.x}px ${V*.4-(c.y+full)}px`,t=h1.getBoundingClientRect(),w=document.createRange();w.selectNodeContents(h1);
- const tw=w.getBoundingClientRect().width,ht=big?'0px 0px':`${mid-t.x-tw/2}px ${V*.7-t.y}px`,out='cubic-bezier(.7,0,.2,1)',T=1450,run=[];
- const go=(e,k)=>{if(e)run.push(e.animate(k,{duration:T,fill:'backwards'}))};
- app.style.setProperty('--wait',big?'.55s':'.98s');
- if(!big)go(d,[{height:V+'px'},{height:V+'px',offset:.6,easing:out},{height:H+'px'}]);
- go(disc,[{translate:big?'60% 0':`${innerWidth}px ${to.split(' ')[1]}`,easing:'cubic-bezier(.15,1.1,.35,1)'},{translate:to,offset:.33},{translate:to,offset:.6,easing:out},{translate:'0px 0px'}]);
- go(arm,[{translate:to,opacity:0},{translate:to,opacity:0,offset:.2},{translate:to,opacity:1,offset:.3},{translate:to,offset:.6,easing:out},{translate:'0px 0px'}]);
- go(arm.querySelector('g'),[{transform:'rotate(-58deg)'},{transform:'rotate(-58deg)',offset:.26,easing:'cubic-bezier(.4,1.4,.6,1)'},{transform:'rotate(3deg)',offset:.46},{transform:'rotate(3deg)',offset:.68,easing:'ease-in-out'},{transform:'rotate(-20deg)'}]);
- go(h1,[{translate:ht,opacity:0,scale:.7},{translate:ht,opacity:0,scale:.7,offset:.3,easing:'cubic-bezier(.2,1.6,.4,1)'},{translate:ht,opacity:1,scale:1,offset:.5},{translate:ht,offset:.6,easing:out},{translate:'0px 0px'}]);
- go(p,[{opacity:0},{opacity:0,offset:.92},{opacity:1}]);
- const t0=performance.now(),skip=()=>{if(performance.now()-t0>800)return;run.forEach(a=>a.finish());app.style.removeProperty('--wait')};
- addEventListener('pointerdown',skip,{once:true});
- setTimeout(()=>{removeEventListener('pointerdown',skip);app.style.removeProperty('--wait');if(app.className=='fresh')app.className=''},2100);
+// När sidan öppnas ligger skivan still tills man trycker, för mobilen släpper inte fram ljud innan dess.
+// Trycket fäller ned armen, nålen landar, två bastoner spelas och på den andra faller allt på plats i menyn.
+const LAND=450; // ms från trycket tills nålen är nere
+let opened=false,still=null;
+function gate(){
+ opened=true;
+ const b=document.createElement('button');b.id='gate';b.innerHTML='<span>Tryck för att spela</span>';document.body.append(b);
+ document.body.classList.add('gated');app.inert=true;
+ let run=[],pose,t0=performance.now();
+ const go=(e,ms,k)=>{if(!e)return;const a=e.animate(k,{duration:ms,fill:'both'});run.push(a);return a};
+ const lay=()=>{ // räknar ut var skivan ska ligga och rullar in den
+  const gone=calm||document.hidden?1e4:performance.now()-t0;run.forEach(a=>a.cancel());run=[];
+  document.body.classList.add('gated');app.className='';
+  const d=$('.deck'),disc=$('.disc'),arm=$('.arm'),h1=d.querySelector('h1'),H=d.offsetHeight,V=innerHeight,big=wide(),mid=(big?d.offsetWidth:innerWidth)/2;
+  const r=disc.getBoundingClientRect(),up=big?0:V-H,to=big?'0px 0px':`${mid-r.x-r.width/2}px ${V*.36-(r.y+r.height/2+up)}px`;
+  const w=document.createRange();w.selectNodeContents(h1);const t=h1.getBoundingClientRect(),ht=big?'0px 0px':`${mid-t.x-w.getBoundingClientRect().width/2}px ${V*.66-t.y}px`;
+  pose={d,disc,arm,h1,p:d.querySelector('p'),H,V,big,to,ht};
+  b.style.cssText=big?`--x:${(d.offsetWidth+innerWidth)/2}px;--y:50vh`:`--x:${mid}px;--y:${Math.min(V-44,Math.max(V*.86,V*.66+t.height+52))}px`;
+  if(!big)go(d,1,[{height:V+'px'},{height:V+'px'}]);
+  go(disc,480,[{translate:big?'60% 0':`${innerWidth}px ${to.split(' ')[1]}`,easing:'cubic-bezier(.15,1.1,.35,1)'},{translate:to}]);
+  go(arm,560,[{translate:to,opacity:0},{translate:to,opacity:0,offset:.6},{translate:to,opacity:1}]);
+  go(arm.querySelector('g'),1,[{transform:'rotate(-58deg)'},{transform:'rotate(-58deg)'}]);
+  go(h1,640,[{translate:ht,opacity:0,scale:.7},{translate:ht,opacity:0,scale:.7,offset:.45,easing:'cubic-bezier(.2,1.6,.4,1)'},{translate:ht,opacity:1,scale:1}]);
+  go(pose.p,1,[{opacity:0},{opacity:0}]);
+  run.forEach(a=>{a.currentTime=Math.min(gone,a.effect.getTiming().duration)});
+ };
+ still=lay;lay();addEventListener('resize',lay);
+ if(document.fonts)document.fonts.ready.then(()=>{if(still===lay)lay()}); // namnet byter bredd när typsnittet kommit
+ b.onclick=()=>{
+  if(still!==lay)return;
+  still=null;removeEventListener('resize',lay);b.classList.add('off');overture();
+  const old=run,hit=LAND+300+BIG*1000,T=hit+620,{d,disc,arm,h1,p,H,V,big,to,ht}=pose,out='cubic-bezier(.7,0,.2,1)';run=[];
+  const end=()=>{b.remove();app.inert=false;app.style.removeProperty('--wait');if(app.className=='fresh')app.className=''};
+  document.body.classList.remove('gated');
+  if(calm){old.forEach(a=>a.cancel());return end()}
+  const n=LAND/T,o=hit/T,fall=(e,from,to2)=>go(e,T,[from,{...from,offset:o,easing:out},to2]);
+  app.style.setProperty('--wait',(big?.3:(hit+180)/1000)+'s');app.className='fresh';
+  if(!big)fall(d,{height:V+'px'},{height:H+'px'});
+  fall(disc,{translate:to},{translate:'0px 0px'});fall(arm,{translate:to},{translate:'0px 0px'});
+  go(arm.querySelector('g'),T,[{transform:'rotate(-58deg)',easing:'cubic-bezier(.5,0,.6,1)'},{transform:'rotate(3deg)',offset:n},{transform:'rotate(3deg)',offset:o+.08,easing:'ease-in-out'},{transform:'rotate(-20deg)'}]);
+  fall(h1,{translate:ht},{translate:'0px 0px'});
+  go(p,T,[{opacity:0},{opacity:0,offset:.9},{opacity:1}]);
+  old.forEach(a=>a.cancel());
+  setTimeout(()=>{run.forEach(a=>a.cancel());b.remove();app.inert=false},T);
+  setTimeout(end,T+900);
+ };
+}
+function overture(){ // startljudet, i takt med armen
+ const t0=performance.now();ouv=true;session();unlock();
+ setTimeout(()=>{ouv=false;session()},2600);
+ if(!ac)return;
+ Promise.race([ac.resume(),wait(400)]).then(()=>{
+  if(ac.state!='running')return;
+  fx=fx||engine(ac);fx.needle(ac.currentTime+Math.max(.02,((calm?0:LAND)-performance.now()+t0)/1000));
+ }).catch(()=>{});
 }
 // en skiva sveper över skärmen, vyn byts bakom den och skivan landar där den nya vyns skiva ligger
 let wiping=false;
@@ -1731,6 +1783,156 @@ function cheer(){
  if(my&&my[2]==2)fly('lock',false,1900);
 }
 
+// ---------- musiken: allt byggs i mobilen, inga ljudfiler ----------
+const BPM=115,STEP=60/BPM/4,BIG=.22;
+const hz=m=>440*Math.pow(2,(m-69)/12);
+
+function engine(ac){
+ const G=v=>{const g=ac.createGain();g.gain.value=v;return g};
+ const F=(type,f,q=.7)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n};
+ const chain=(...n)=>{n.reduce((a,b)=>(a.connect(b),b));return n[0]};
+ const limit=ac.createDynamicsCompressor();limit.threshold.value=-14;limit.ratio.value=8;limit.attack.value=.004;limit.release.value=.18;
+ const master=G(.7);limit.connect(master);master.connect(ac.destination);
+ const noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),nd=noiseBuf.getChannelData(0);
+ for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const curve=k=>{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c};
+ const drive=k=>{const w=ac.createWaveShaper();w.curve=curve(k);w.oversample='2x';return w};
+
+ // ett kort rum runt musiken
+ const irLen=Math.floor(ac.sampleRate*.7),ir=ac.createBuffer(2,irLen,ac.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<irLen;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/irLen,3)}
+
+ // en "scen": musiken går genom en vägg (två lågpass) innan den når lyssnaren
+ function scene(cut){
+  const inp=G(1),a=F('lowpass',cut,.9),b=F('lowpass',cut*1.25,.6),body=F('peaking',320,.8),out=G(0),verb=ac.createConvolver(),wet=G(.32);
+  body.gain.value=4;verb.buffer=ir;
+  chain(inp,a,b,body,out,limit);chain(body,verb,wet,out);
+  return{inp,a,b,out,wet};
+ }
+
+ function osc(type,f,t,end,dest){const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.connect(dest);o.start(t);o.stop(end);return o}
+ function noise(t,len,dest,vol,type,f,q=.7){
+  const s=ac.createBufferSource(),g=G(0),n=F(type,f,q);s.buffer=noiseBuf;chain(s,n,g,dest);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  s.start(t,Math.random(),len+.02);
+ }
+
+ // analog bas: sågtand + fyrkant, filter som stänger sig och lite övertoner så den hörs i en mobil
+ function bass(dest,t,m,len,vel=1){
+  const g=G(0),f=F('lowpass',300,7),d=drive(2.4),mix=G(.5),f0=hz(m);
+  chain(mix,f,d,g,dest);
+  osc('sawtooth',f0,t,t+len+.08,mix);
+  osc('square',f0*1.004,t,t+len+.08,mix).detune.value=-6;
+  const sub=G(.6);sub.connect(mix);osc('sine',f0,t,t+len+.08,sub);
+  f.frequency.setValueAtTime(260,t);f.frequency.linearRampToValueAtTime(1700*vel,t+.018);f.frequency.exponentialRampToValueAtTime(320,t+len*.9);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.34*vel,t+.008);g.gain.setTargetAtTime(.22*vel,t+.02,.05);g.gain.setTargetAtTime(0,t+len*.78,.025);
+ }
+ function kick(dest,t,vol=.75){
+  const g=G(0),d=drive(1.8),o=osc('sine',150,t,t+.3,d);chain(d,g,dest);
+  o.frequency.setValueAtTime(165,t);o.frequency.exponentialRampToValueAtTime(48,t+.11);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.27);
+  noise(t,.012,dest,.25,'bandpass',1200);
+ }
+ function stab(dest,t,notes){
+  const g=G(0),f=F('lowpass',2400);chain(f,g,dest);
+  notes.forEach(m=>{osc('sawtooth',hz(m),t,t+.2,f).detune.value=7;osc('sawtooth',hz(m),t,t+.2,f).detune.value=-7});
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.19);
+ }
+
+ // fyra takter: Am  Am  Dm  E
+ const BARS=[
+  {r:33,ch:[60,64,67],line:[0,12,0,12,0,12,7,10]},
+  {r:33,ch:[60,64,67],line:[0,12,0,12,3,5,6,7]},
+  {r:38,ch:[60,65,69],line:[0,12,0,12,0,12,7,10]},
+  {r:40,ch:[62,68,71],line:[0,12,0,12,0,10,7,4]}
+ ];
+ function step(dest,i,t){
+  const bar=BARS[Math.floor(i/16)%4],s=i%16;
+  if(s%4==0)kick(dest,t);
+  if(s%2==0){const n=bar.line[s/2];bass(dest,t,bar.r+n,STEP*(n>=12?1.3:1.75),s%4?.85:1)}
+  if(s==15&&i%32==31)bass(dest,t,bar.r+12,STEP*.8,.7);
+  if(s==4||s==12)noise(t,.14,dest,.2,'bandpass',1500,.8);
+  if(s%4==2){noise(t,.09,dest,.11,'highpass',7000);stab(dest,t,bar.ch)}
+  else noise(t,.025,dest,.04,'highpass',8500);
+ }
+
+ // startljudet: två bastoner med eget, fetare ljud än lobbyns bas
+ // from = glid in från en ton, fall = halvtoner ned på slutet, wah = hur mycket filtret öppnar sig
+ function lick(t,{m,len,vol=1,from=m,glide=.06,fall=0,wah=[300,2200,.05],pop=0}){
+  const pre=G(.55),d=drive(3.5),lp=F('lowpass',wah[0],5),voice=F('peaking',900,1.6),low=G(.5),g=G(0),f0=hz(m),end=t+len+.12;
+  voice.gain.value=7;chain(pre,d,lp,voice,g,limit);chain(low,g);
+  [['sawtooth',1,-9],['sawtooth',1,9],['square',.5,0],['sine',1,0,1]].forEach(([type,k,c,clean])=>{
+   const o=osc(type,hz(from)*k,t,end,clean?low:pre),f=o.frequency;o.detune.value=c;
+   f.setValueAtTime(hz(from)*k,t);f.exponentialRampToValueAtTime(f0*k,t+glide);
+   if(fall){f.setValueAtTime(f0*k,t+len*.6);f.exponentialRampToValueAtTime(hz(m-fall)*k,t+len+.05)}
+  });
+  [lp.frequency,voice.frequency].forEach((f,n)=>{const q=n?.55:1;
+   f.setValueAtTime(wah[0]*q,t);f.exponentialRampToValueAtTime(wah[1]*q,t+wah[2]);f.exponentialRampToValueAtTime(wah[0]*q*1.1,t+Math.max(len*.85,wah[2]+.05))});
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.21*vol,t+.006);g.gain.setValueAtTime(.21*vol,t+len*.55);g.gain.exponentialRampToValueAtTime(.001,t+len+.08);
+  if(pop)noise(t,.018,limit,pop,'bandpass',2600,1.2); // strängen som smäller mot greppbrädan
+ }
+ function clap(t,vol){
+  const room=ac.createConvolver(),w=G(.5),c=G(1);room.buffer=ir;c.connect(limit);chain(c,room,w,limit);
+  [0,.012,.025].forEach(d=>noise(t+d,.02,c,vol,'bandpass',1500,.9));noise(t+.035,.16,c,vol,'bandpass',1800,.7);
+ }
+ // nålen: duns, lite knaster och sedan de två tonerna
+ function needle(t){
+  const thud=G(0),o=osc('sine',100,t,t+.3,thud);thud.connect(limit);
+  o.frequency.exponentialRampToValueAtTime(42,t+.18);
+  thud.gain.setValueAtTime(.5,t);thud.gain.exponentialRampToValueAtTime(.001,t+.2);
+  noise(t,.05,limit,.3,'bandpass',900,.6);
+  for(let i=0;i<26;i++)noise(t+.04+Math.random()*1.3,.006+Math.random()*.01,limit,.03+Math.random()*.08,'highpass',1500+Math.random()*3500);
+  noise(t+.03,1.4,limit,.012,'bandpass',3000,.4);
+  const a=t+.3,b=a+BIG; // hög kort ton, sedan rakt ned i en djup
+  lick(a,{m:52,len:.09,pop:.35,wah:[700,2600,.01]});clap(a,.22);
+  lick(b,{m:40,from:45,len:.7,glide:.05,vol:1.1,wah:[2600,2600,.02]});kick(limit,b,.9);
+ }
+ return{scene,step,needle};
+}
+
+// Lobbymusiken låter som om den spelas i rummet bredvid. WALL: hur mycket väggen släpper igenom.
+// theme: det som spelas nu. ouv: startljudet spelas.
+const WALL=385;
+let fx,theme=null,ouv=false;
+const own2=()=>far()?'mf':'ml',tuned=()=>!!cfg[own2()]; // valet sparas för Remote och Live var för sig
+function jam(){ // ser till att musiken spelas i lobbyn och bara där
+ const lob=P&&P.on&&!S&&!document.hidden&&(far()||dj())&&tuned();
+ if(lob){if(!theme)strike()}
+ else if(theme){if(P&&S&&!S.heard&&!document.hidden)door();else cut(S&&S.heard||document.hidden?0:.4)}
+}
+function strike(){
+ if(!ac||ac.state!='running')return; // mobilen har inte släppt fram ljud än, nästa tryck provar igen
+ fx=fx||engine(ac);
+ const sc=fx.scene(WALL),t=ac.currentTime,me=theme={sc,i:0,t:t+.1};session();
+ sc.out.gain.setValueAtTime(0,t);sc.out.gain.linearRampToValueAtTime(.7,t+1.2);
+ const tick=()=>{if(me.t<ac.currentTime)me.t=ac.currentTime+.05;while(me.t<ac.currentTime+.2){fx.step(sc.inp,me.i++,me.t);me.t+=STEP}};
+ me.timer=setInterval(tick,40);tick();
+}
+function cut(fade){
+ const me=theme;if(!me)return;
+ theme=null;clearTimeout(me.end);
+ const off=()=>{clearInterval(me.timer);me.sc.out.disconnect();session()};
+ if(!fade)return off(); // låten börjar, då ska det vara tyst direkt
+ const g=me.sc.out.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+fade);
+ setTimeout(off,fade*1000+50);
+}
+function wall(f,sec){
+ const t=ac.currentTime;
+ [[theme.sc.a,1],[theme.sc.b,1.25]].forEach(([n,k])=>{const q=n.frequency;q.cancelScheduledValues(t);q.setValueAtTime(q.value,t);q.exponentialRampToValueAtTime(Math.min(f*k,16000),t+sec)});
+}
+function ajar(){ // någon kom in: dörren gläntar till
+ const me=theme;if(!me||me.open)return;
+ wall(WALL*4,.25);clearTimeout(me.shut);me.shut=setTimeout(()=>{if(theme===me&&!me.open)wall(WALL,.7)},800);
+}
+function door(){ // partyt startar: dörren öppnas, musiken blir klar och tonar bort
+ const me=theme;if(!me||me.open)return;
+ me.open=true;clearTimeout(me.shut);wall(14000,1);
+ const g=me.sc.out.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(.62,t+.8);
+ me.end=setTimeout(()=>{if(theme===me){cut(1.3);setTimeout(jam,1400)}},1900);
+}
+document.addEventListener('visibilitychange',()=>jam());
+addEventListener('click',()=>{if(ac)ac.resume().then(jam,()=>{})});
+
 // ---------- party: mobilerna delar läget via Firebase ----------
 // parties/KOD: name, host, goal, time, pl (spelare), g (läget), play (när hosten startade låten), live (det som gissas just nu), yg (årsgissningarna)
 const DB='https://latlinjen-default-rtdb.europe-west1.firebasedatabase.app/parties/',OLD=12*36e5;
@@ -1794,7 +1996,7 @@ function leave(t=''){
  if(q.es)q.es.close();P=null;S=null;store(PKEY);net(false);
  if(lamp)lamp.release().catch(()=>{});lamp=null;
  if(pop.open)pop.close();
- stopClip();session();shutChat();
+ stopClip();jam();session();shutChat();
  msg=q.quiet&&!q.on?'':t;render();
 }
 let lamp=null;
@@ -1872,7 +2074,7 @@ function derive(news){
   const ok=l&&l.k===songKey(),c=S.p[S.t].c.length,s=v=>String(ok&&l[v]||'').slice(0,60);
   S.sel=ok&&Number.isInteger(l.i)&&l.i>=0&&l.i<=c?l.i:null;S.g={a:s('a'),t:s('t'),y:s('y').slice(0,4)};
  }
- follow();scout();
+ follow();scout();jam();
 }
 const swapIn=(q,h)=>{const e=$(q);if(e&&e.html!==h){e.html=h;e.innerHTML=h}};
 function paint(){ // ritar bara om det som ändrats, så att den som skriver inte blir störd
@@ -1902,7 +2104,7 @@ function unpack(str){
  return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),why:String(o.why||''),pick:o.pk=='more'||o.pk=='bank'?o.pk:null,pv:o.pv==null?null:int(o.pv,p.length-1),hit:o.hit||{},yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,year:!!o.year,tip:o.tip?{y:String(o.tip.y||'').slice(0,4),l:int(o.tip.l,9999),r:int(o.tip.r,9999)}:null,
   ev:es?{id:String(e.id),k:e.k=='lock'?'lock':'swap',s:es,who:int(e.who,p.length-1),c:int(e.c)}:null,cur,pend:un36(o.pend).map(id),deck:un36(o.deck),p,sel:null,g:{a:'',t:'',y:''},heard:false,end:0};
 }
-function commit(){S.rev=(S.rev||0)+1;S.w=P.me+rnd();S.by=P.me;P.d.g=pack();push();follow();scout()}
+function commit(){S.rev=(S.rev||0)+1;S.w=P.me+rnd();S.by=P.me;P.d.g=pack();push();follow();scout();jam()}
 async function push(){ // försöker tills draget kommit fram
  const q=P;if(q.busy)return;q.busy=true;let miss=0;
  while(P===q&&S&&S.w!==q.ok){
@@ -1996,17 +2198,18 @@ function lobby(){
  return top(esc(d.name),'Skriv in koden för att vara med.')+`<div class="set"><div class="tiles" role="img" aria-label="Partykod ${P.code}">${tiles(P.code)}</div>
   <button class="share" data-a="invite">Bjud in med en länk</button>
   <section><h2>${who.length} av ${MAX} spelare</h2><ul class="pl">${who.map((i,x)=>`<li>${disc(x,nameOf(i),'?')}<span>${esc(nameOf(i))}${i==P.me?' (du)':''}</span>${still.includes(i)?'<span class="tag no">Ljudet av</span>':''}${i==d.host?`<span class="tag">${still.includes(i)?'Host':'Host och DJ'}</span>`:host?`<button class="x" data-kick="${esc(i)}" aria-label="Ta bort ${esc(nameOf(i))}">×</button>`:''}</li>`).join('')}</ul></section>
+  ${rem||host?`<div class="head beat"><h2 id="beat-h">Lobbymusik</h2><button class="sw" data-a="beat" role="switch" aria-checked="${tuned()}" aria-labelledby="beat-h"></button></div>`:''}
   ${rem&&!armed?'<button class="main snd" data-a="sound">'+LJUD+'</button>':''}
   <p class="note"><b>${MODE[+rem][0]}.</b> Först till ${+d.goal||10} kort${+d.time?`, ${fmt(+d.time)} minuter per låt`:', ingen tidsgräns'}. Årsgissningen är ${d.year===false?'av':'på'}. ${rem?'Klippen kommer från Deezer och spelas i allas mobiler.':`Hela låtarna spelas på ${own(hostName())} mobil.`}</p>
   ${host?`<button class="go" data-a="begin" ${few?'disabled':''}>${few?'Väntar på fler spelare':'Starta partyt'}</button>`:`<p class="note"><b>Väntar på att ${esc(hostName())} startar</b></p>`}
   <button class="quiet" data-a="out">${host?'Avsluta partyt':'Lämna partyt'}</button></div>`;
 }
 function lobbyRender(){
- const h=lobby();if(document.body.className=='home lobby'&&app.html===h)return;
+ const h=lobby();jam();if(document.body.className=='home lobby'&&app.html===h)return;
  const n=app.querySelectorAll('.lobby .pl li').length;
  const enter=last!='lobby';render();app.html=h;
  if(enter)SND.code();
- const li=app.querySelectorAll('.pl li');if(li.length>n&&n){li[li.length-1].classList.add('in');SND.earn()}
+ const li=app.querySelectorAll('.pl li');if(li.length>n&&n){li[li.length-1].classList.add('in');SND.earn();ajar()}
 }
 function begin(){
  const who=crew();if(who.length<2)return false;
@@ -2187,8 +2390,8 @@ addEventListener('click',e=>{
  const a=(e.target.closest&&e.target.closest('[data-a]')||{dataset:{}}).dataset.a;
  if(P?!P.on||far():a=='join'||a=='make'&&cfg.far)arm();
 },true);
-function session(){ // Live: spelets småljud får inte stoppa Spotify. Remote: låten hörs även med mobilen på tyst.
- const t=far()?'playback':'ambient';
+function session(){ // Live: spelets småljud får inte stoppa Spotify. Remote, startljudet och lobbymusiken hörs även med mobilen på tyst.
+ const t=far()||theme||ouv?'playback':'ambient';
  try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}
  const my=far()&&P.on&&P.d.pl&&P.d.pl[P.me];
  if(my&&!!my.s!==armed){if(armed)my.s=1;else delete my.s;tell(P.code+'/pl/'+P.me+'/s','PUT',armed?1:null)}
@@ -2339,6 +2542,7 @@ app.onclick=async ev=>{
  if(a=='mine'){SND.slide(!mineOpen);return flap(!mineOpen)}
  if(a=='chat'){if(mineOpen)flap(false);return openChat(true)}
  if(a=='replay')return replay();
+ if(a=='beat'){const k=own2();cfg[k]=!cfg[k];keep();SND.flip(cfg[k]);b.setAttribute('aria-checked',cfg[k]);app.html=lobby();return jam()}
  if(a=='sound')return SND.tap(); // själva ljudet slås på i remote.js, direkt i trycket
  if(d.goal||d.mode!==undefined||d.opt||a=='timer'||a=='years')return menu(b,d);
  if(['make','join','stop','invite','share','out','skip','more'].includes(a)||d.kick)SND.tap();
@@ -2362,7 +2566,7 @@ app.onclick=async ev=>{
  }
  if(a=='go'){if(goOn()){render();scrollTo(0,0);if(S.win==null)cover()}return}
  if(d.kick){tell(P.code+'/pl/'+d.kick,'PUT',null);delete P.d.pl[d.kick];return lobbyRender()}
- if(a=='begin'){SND.start();return wipe(()=>{if(P&&!S&&begin())moved()},b.getBoundingClientRect())}
+ if(a=='begin'){SND.start();door();return wipe(()=>{if(P&&!S&&begin())moved()},b.getBoundingClientRect())}
  if(a=='again'){P.base=Math.max(P.base,S.rev);S=null;delete P.d.g;tell(P.code+'/g','PUT',null);lobbyRender();return scrollTo(0,0)}
  if(!S||!mine())return;
  if(d.slot)return choose(+d.slot);
@@ -2390,9 +2594,9 @@ function boot(){
  const h=location.hash.match(/^#(\d{4})$/),old=load(PKEY);
  if(h)history.replaceState(null,'',location.href.split('#')[0]);
  if(P)return;
- if(old&&old.code&&(!h||h[1]===old.code))return enter(old.code,old.me,true);
+ if(old&&old.code&&(!h||h[1]===old.code)){opened=true;return enter(old.code,old.me,true)} // mitt i ett party kommer man direkt tillbaka
  if(h){pin=h[1];cfg.opt='join'}
- render();intro();
+ render();if(still)still();else if(!opened)gate();
 }
 addEventListener('hashchange',boot);
 boot();
