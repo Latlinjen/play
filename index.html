@@ -778,6 +778,12 @@ button:has(>.hap):not(.it){position:relative}
 .gap .hap{inset:16% -8px;z-index:2}
 .hap input{position:absolute;visibility:hidden;width:1px;height:1px;margin:0;padding:0}
 :disabled>.hap{display:none}
+
+/* slutet: skylten när någon är i mål, och knappen som spelar låten efter svaret */
+.final{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin:10px 0;padding:11px 16px;border-radius:18px;background:#1d1333;box-shadow:inset 0 0 0 2px var(--sun);color:#fff;text-align:left;font-size:.95rem;line-height:1.3;animation:in .5s cubic-bezier(.2,1.4,.4,1)}
+.final b{color:var(--sun);font:800 1rem Unbounded,system-ui,sans-serif}
+.hear{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 16px 8px 12px;border-radius:99px;font-size:.92rem;white-space:nowrap}
+.hear b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sun);color:#1d1333;font-size:.72rem}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
@@ -1144,8 +1150,8 @@ const id=c=>c.a+'|'+c.t,BY=new Map(SONGS.map(s=>[id(s),s]));
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const store=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
 let S=null,P=null,busy=false,flash=false,sec=0; // S = spelet, P = partyt
-let cfg={far:false,mf:true,ml:false,opt:'',name:'',title:'',goal:10,timer:true,min:2,years:true,...load(MENU)};
-const keep=()=>store(MENU,cfg);cfg.far=!!cfg.far;
+let cfg={far:false,spot:false,mf:true,ml:false,opt:'',name:'',title:'',goal:10,timer:true,min:2,years:true,...load(MENU)};
+const keep=()=>store(MENU,cfg);cfg.far=!!cfg.far;cfg.spot=!!cfg.spot;
 store('latlinjen2'); // omgång från det gamla en-mobilsläget
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const own=n=>esc(n)+(/[sxz]$/i.test(n)?'':/\d$/.test(n)?':s':'s');
@@ -1180,8 +1186,8 @@ function okArtist(g,a){
 // ---------- ljud ----------
 let ac;
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
-// hostens mobil är tyst medan den spelar låten åt någon annan
-const hush=()=>P&&!far()&&S&&S.win==null&&S.heard&&dj()&&!mine();
+// med Spotify är hostens mobil tyst medan den spelar låten åt någon annan
+const hush=()=>P&&!klipp()&&S&&S.win==null&&S.heard&&dj()&&!mine();
 function tone(f,at,len,type='sine',vol=.18,to){
  if(hush())return;
  try{
@@ -1452,8 +1458,8 @@ const ARM='<svg class="arm" viewBox="0 0 140 200" aria-hidden="true"><circle cx=
 const GOAL=()=>`<section class="first"><h2>Först till</h2><div class="goals">${[5,7,10].map((n,i)=>`<button data-goal="${n}" aria-pressed="${n==cfg.goal}" style="--h:${[212,259,306][i]}"><b>${n}</b>kort</button>`).join('')}</div></section>
   <section id="time"><div class="head"><h2 id="time-h">Tid att gissa</h2><output id="mins" for="min"></output><button class="sw" data-a="timer" role="switch" aria-checked="${cfg.timer}" aria-label="Timer"></button></div>
    <input id="min" type="range" min="1" max="5" step="0.5" value="${cfg.min}" aria-labelledby="time-h"><div class="ticks" aria-hidden="true">${[1,2,3,4,5].map(n=>`<span>${n} min</span>`).join('')}</div></section>`;
-// Live = alla i samma rum och hela låten i Spotify. Remote = alla på varsitt håll och korta klipp i allas mobiler.
-const MODE=[['Live','En högtalare. Hela gänget. Hela låten.'],['Remote','Långt isär. Samma match. Snabba klipp.']];
+// Live = alla i samma rum, klippen spelas från hostens mobil (eller hela låtar i Spotify, om hosten väljer det). Remote = alla på varsitt håll och klippen i allas mobiler.
+const MODE=[['Live','En högtalare. Hela gänget. Samma rum.'],['Remote','Långt isär. Samma match. Snabba klipp.']],HELA='En högtalare. Hela gänget. Hela låten.';
 // det man lyssnar på med Dölj aktivitet påverkar inte rekommendationerna i Spotify (support.spotify.com/se/article/private-listening)
 const TIPS=`<details class="tips"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2.200 2.200L15.500 10"/></svg><span><b>Skydda din Spotify</b>Slå på Dölj aktivitet innan ni börjar</span></summary>
   <p>Då påverkar spelets låtar inte dina rekommendationer.</p><ol><li>Öppna Spotify och tryck på din profilbild.</li><li>Tryck på Inställningar och integritet.</li><li>Välj Integritet och sociala funktioner.</li><li>Slå på Dölj aktivitet.</li></ol><p>Den stängs av efter 6 timmar eller när Spotify startas om.</p></details>`;
@@ -1461,9 +1467,9 @@ let pin='',msg='';
 function form(){
  const err=`<p class="err" id="err" role="alert">${msg}</p>`,o=cfg.opt;
  const name=`<section><h2>Ditt namn</h2><ul class="pl">${row(o=='make'?0:1,'id="name" placeholder="Vad heter du?" aria-label="Ditt namn"',cfg.name,'?')}</ul></section>`;
- return `<p class="tagline">${MODE[+cfg.far][1].split(/(?<=\.) /).map(x=>`<span>${x}</span>`).join(' ')}</p><section class="opts" role="group" aria-label="Party"><button data-opt="join" aria-pressed="${o=='join'}" style="--h:212;--r:-1.5deg"><b>Joina party</b>Skriv in koden från hosten</button><button data-opt="make" aria-pressed="${o=='make'}" style="--h:306;--r:1.5deg"><b>Skapa party</b>Musiken spelas ${cfg.far?'i allas mobiler':'på din mobil'}</button></section>`+
+ return `<p class="tagline">${(!cfg.far&&cfg.spot&&o=='make'?HELA:MODE[+cfg.far][1]).split(/(?<=\.) /).map(x=>`<span>${x}</span>`).join(' ')}</p><section class="opts" role="group" aria-label="Party"><button data-opt="join" aria-pressed="${o=='join'}" style="--h:212;--r:-1.5deg"><b>Joina party</b>Skriv in koden från hosten</button><button data-opt="make" aria-pressed="${o=='make'}" style="--h:306;--r:1.5deg"><b>Skapa party</b>Musiken spelas ${cfg.far?'i allas mobiler':'på din mobil'}</button></section>`+
  (o=='join'?`<section><h2>Partykod</h2><label class="pin"><input id="code" inputmode="numeric" maxlength="4" value="${pin}" aria-label="Partykod, fyra siffror" autocomplete="off" enterkeyhint="next">${tiles(pin)}</label></section>${name}${err}<button class="go" data-a="join">Joina party</button><p class="note">Koden funkar i både Live och Remote.</p>`
- :o=='make'?`${name}<section><h2>Partyts namn</h2><input id="title" class="text" value="${esc(cfg.title)}" maxlength="22" placeholder="Till exempel Fredagsmys" aria-label="Partyts namn" autocomplete="off"></section>${GOAL()}<section><div class="head"><h2 id="years-h">Årsgissning</h2><button class="sw" data-a="years" role="switch" aria-checked="${cfg.years}" aria-labelledby="years-h"></button></div><p class="djnote">De andra kan gissa årtal medan någon har sin tur.</p></section>${cfg.far?'':TIPS}${err}<button class="go" data-a="make">Skapa party</button><p class="note">${cfg.far?'30 sekunder av varje låt, direkt i spelet. Ingen behöver Spotify.':'Låtarna öppnas i Spotify på din mobil.'}</p>`
+ :o=='make'?`${name}<section><h2>Partyts namn</h2><input id="title" class="text" value="${esc(cfg.title)}" maxlength="22" placeholder="Till exempel Fredagsmys" aria-label="Partyts namn" autocomplete="off"></section>${GOAL()}<section><div class="head"><h2 id="years-h">Årsgissning</h2><button class="sw" data-a="years" role="switch" aria-checked="${cfg.years}" aria-labelledby="years-h"></button></div><p class="djnote">De andra kan gissa årtal medan någon har sin tur.</p></section>${cfg.far?'':`<section><div class="head"><h2 id="spot-h">Hela låtar med Spotify</h2><button class="sw" data-a="spot" role="switch" aria-checked="${cfg.spot}" aria-labelledby="spot-h"></button></div><p class="djnote">${cfg.spot?'Låtarna öppnas i Spotify på din mobil. När du har tur startar en kompis låten.':'Av: 30 sekunder av varje låt, direkt i spelet.'}</p></section>${cfg.spot?TIPS:''}`}${err}<button class="go" data-a="make">Skapa party</button><p class="note">${cfg.far||!cfg.spot?'30 sekunder av varje låt, direkt i spelet. Ingen behöver Spotify.':'Låtarna öppnas i Spotify på din mobil.'}</p>`
  :`${err}<p class="note">Alla spelar på sin egen mobil. Upp till ${MAX} spelare.</p>`);
 }
 function home(){
@@ -1480,7 +1486,7 @@ const step=(n,h,r,t,x)=>`<li class="r" style="--h:${h};--r:${r}deg"><b aria-hidd
 const perk=(k,t,x)=>`<div class="r"><span class="coin ${k}">${ICON[k]}</span><p><strong>${t}</strong>${x}</p></div>`;
 const rules=()=>`<div class="rules"><button data-a="rules" aria-expanded="false" aria-controls="roll"><span class="q" aria-hidden="true"><i style="--h:212;--r:-13deg;--x:-7px"></i><i style="--h:306;--r:9deg;--x:7px">?</i></span><span><b>Så spelar du</b>Regler och polletter</span><svg class="plus" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v16M3 11h16"/></svg></button>
  <div class="roll" id="roll" inert><div><div class="in-pad">
-  <p class="lead r">Lyssna på en hemlig låt och gissa när den kom ut. Lägg den på rätt plats i din tidslinje. Först till målet vinner.</p>
+  <p class="lead r">Lyssna på en hemlig låt och gissa när den kom ut. Lägg den på rätt plats i din tidslinje och samla kort.</p>
   <h3 class="r">Din tur</h3>
   <ol class="steps">${step(1,212,-4,'Lyssna','Hosten är DJ och startar låten.')}${step(2,259,3,'Placera','Bläddra bland dina kort och tryck på + där du tror att låten hör hemma. Sedan kan du skriva artist och låtnamn som bonus.')}${step(3,306,-3,'Chansa eller lås in','Rätt plats? Lås in kortet, eller chansa på en låt till. Kort som glöder är inte inlåsta. Gissar du fel förlorar du alla som glöder.')}</ol>
   <h3 class="r">Polletter</h3>
@@ -1488,9 +1494,10 @@ const rules=()=>`<div class="rules"><button data-a="rules" aria-expanded="false"
   <h3 class="r">Bra att veta</h3>
   <ul class="bits"><li class="r">Du behöver inte nämna featuring.</li><li class="r">Små stavfel är okej.</li><li class="r">Prickar du allt, med rätt plats, får du båda polletterna. Då låses korten in och turen går vidare.</li><li class="r">När tiden är ute räknas platsen du har valt.</li><li class="r">Ditt eget bord ligger i fliken längst ner när någon annan spelar. Bredvid den skickar du reaktioner som alla ser.</li><li class="r">Resultatet ligger kvar tills hosten byter låt.</li></ul>
   <h3 class="r">Live eller Remote</h3>
-  <ul class="bits"><li class="r"><strong>Live</strong>Ni är i samma rum. Hela låten spelas i Spotify på hostens mobil. När hosten själv har tur startar en kompis låten.</li><li class="r"><strong>Remote</strong>Ni är på olika platser. Alla hör samma klipp på 30 sekunder i sin egen mobil och kan spela det igen. I chatten går det inte att skriva siffror, och inte heller svaret medan låten gissas.</li></ul>
+  <ul class="bits"><li class="r"><strong>Live</strong>Ni är i samma rum. Klipp på 30 sekunder spelas från hostens mobil, så koppla gärna en högtalare. Vill ni ha hela låtar kan hosten välja Spotify. Då startar en kompis låten när hosten själv har tur.</li><li class="r"><strong>Remote</strong>Ni är på olika platser. Alla hör samma klipp på 30 sekunder i sin egen mobil och kan spela det igen. I chatten går det inte att skriva siffror, och inte heller svaret medan låten gissas.</li></ul>
   <h3 class="r">Så vinner du</h3>
-  <p class="r">Var först med att låsa in <strong style="display:inline">5, 7 eller 10 kort</strong>. Ni väljer målet innan ni startar.</p>
+  <p class="r">Lås in <strong style="display:inline">5, 7 eller 10 kort</strong>. Ni väljer målet innan ni startar.</p>
+  <ul class="bits"><li class="r"><strong>Sista chansen</strong>När någon når målet spelas rundan klart, så att alla får lika många turer.</li><li class="r"><strong>Avgörande</strong>Har flera nått målet får de en låt var. Flest kort vinner.</li></ul>
  </div></div></div></div>`;
 let eye;
 function unroll(b){
@@ -1531,6 +1538,7 @@ function menu(b,d){
   if(now){press('opt');redo('from-b')}
   $(d.opt=='join'?'#code':'#name').focus({preventScroll:true});
  }
+ else if(d.a=='spot'){cfg.spot=!cfg.spot;SND.flip(cfg.spot);redo();$('[data-a=spot]').focus({preventScroll:true})}
  else if(d.a=='years'){cfg.years=!cfg.years;SND.flip(cfg.years);b.setAttribute('aria-checked',cfg.years)}
  else if(d.a=='timer'){cfg.timer=!cfg.timer;SND.flip(cfg.timer);b.setAttribute('aria-checked',cfg.timer);time()}
  keep();
@@ -1566,37 +1574,67 @@ function mix(){
  return out.reverse();
 }
 // bara den som har tur gissar, och bara hosten (DJ) startar låten
+// klipp: låtarna spelas som klipp i spelet och inte i Spotify. loud: klippet spelas i den här mobilen.
+const klipp=()=>!!P&&P.d.spot!==true,loud=()=>far()||klipp()&&dj();
 const far=()=>!!P&&P.d.far===true,mine=()=>S.p[S.t].id===P.me,dj=()=>P.d.host===P.me,own1=()=>mine()&&dj();
 function take(){
- if(far())S.deck=S.deck.filter(s=>!gone(s)); // Remote: låtar utan klipp är inte med
+ if(klipp())S.deck=S.deck.filter(s=>!gone(s)); // låtar utan klipp är inte med
  if(!S.deck.length){
   const held=S.p.flatMap(p=>p.c.map(id)).concat(S.cur?id(S.cur):[]);
-  S.deck=mix().filter(s=>!held.includes(id(s))&&!(far()&&gone(s)));
+  S.deck=mix().filter(s=>!held.includes(id(s))&&!(klipp()&&gone(s)));
  }
  return S.deck.pop();
 }
 function draw(why=''){S.cur=take();S.why=why;S.sel=S.res=S.hit=S.yg=S.tip=S.pick=null;S.out=S.heard=false;S.lost=S.end=S.at=0;S.g={a:'',t:'',y:''};S.n=(S.n||0)+1}
 function turn(why){
- S.pv=S.t;enlist();
- for(let i=0;i<S.p.length;i++){S.t=(S.t+1)%S.p.length;if(here(S.p[S.t].id))break}
+ S.pv=S.t;if(!S.p.some(reached))enlist(); // ingen ny kommer in när slutet har börjat
+ const from=i=>{while(i<S.p.length&&!(here(S.p[i].id)&&(!S.duel||S.duel.includes(S.p[i].id))))i++;return i};
+ let i=from(S.t+1);
+ if(i>=S.p.length){ // rundan är klar, alla har haft lika många turer
+  if(settle())return;
+  i=from(0);
+ }
+ if(i<S.p.length)S.t=i;
  draw(why);
+}
+// ---------- slutet ----------
+// När någon har nått målet spelas rundan klart. Flest kort vinner. Är det lika får de som leder en låt var (S.duel), tills en är ensam i topp.
+const reached=p=>here(p.id)&&p.c.length>=S.goal;
+const tops=()=>S.p.filter((p,i)=>i!==S.t&&reached(p)); // de andra som redan är i mål
+const lastCall=()=>S.win==null&&!S.duel&&tops().length>0;
+function settle(){
+ const on=S.p.filter(p=>here(p.id)),top=Math.max(0,...on.map(p=>p.c.length)),lead=on.filter(p=>p.c.length===top);
+ S.duel=null;
+ if(!lead.length||top<S.goal)return false;
+ if(lead.length===1){S.win=S.p.indexOf(lead[0]);return true}
+ S.duel=lead.map(p=>p.id);return false;
+}
+const names=a=>[...a].sort((x,y)=>(y.id===P.me)-(x.id===P.me)).map(p=>p.id===P.me?'Du':esc(p.n));
+function finale(){ // skylten överst när det närmar sig slutet
+ if(S.win!=null)return'';
+ if(S.duel)return `<p class="final"><b>Avgörande!</b><span>${names(S.p.filter(p=>S.duel.includes(p.id)&&here(p.id))).join(' mot ')}. En låt var, flest kort vinner.</span></p>`;
+ const a=names(tops());if(!a.length)return'';
+ return `<p class="final"><b>${mine()?'Sista chansen!':'Sista rundan!'}</b><span>${a.length>1?a.slice(0,-1).join(', ')+' och '+a[a.length-1]:a[0]} har ${S.goal} kort.</span></p>`;
 }
 // i ett party ligger resultatet kvar tills hosten byter låt. S.pick är spelarens val: chansa eller låsa in.
 const ready=()=>!!P&&!!S&&S.win==null&&S.res!==null&&(!S.res||!!S.pick);
-const nkey=()=>S.w+'|'+crew().join()+(far()?'|'+P.miss:'');
+const nkey=()=>S.w+'|'+crew().join()+(klipp()?'|'+P.miss:'');
 let nx=null;
 function ahead(){ // räknar ut nästa läge i förväg, så att hostens tryck både byter runda och öppnar rätt låt
- const k=nkey(),was=S;if(nx&&nx.k===k)return nx.s;
- S={...was,p:was.p.map(p=>({...p,c:[...p.c]})),deck:[...was.deck],pend:[...was.pend]};
+ const k=nkey();if(nx&&nx.k===k)return nx.s;
+ nx={k,s:after(S.pick)};return nx.s;
+}
+function after(pick){
+ const was=S;
+ S={...was,pick,p:was.p.map(p=>({...p,c:[...p.c]})),deck:[...was.deck],pend:[...was.pend]};
  try{
   if(S.res&&S.pick=='more')draw('more');
-  else{const ok=S.res;S.pend=[];S.res=null;if(ok&&S.p[S.t].c.length>=S.goal)S.win=S.t;else turn(ok?'bank':'miss')}
-  nx={k,s:S};
+  else{const ok=S.res;S.pend=[];S.res=null;turn(ok?'bank':'miss')}
+  return S;
  }finally{S=was}
- return nx.s;
 }
 function goOn(){
- if(!ready()||!dj()||far()&&ahead().win==null&&clipState(ahead().cur)!='ok')return false;
+ if(!ready()||!dj()||klipp()&&ahead().win==null&&clipState(ahead().cur)!='ok')return false;
  S=ahead();nx=null;commit();
  if(S.win!=null){confetti();SND.good()}
  return true;
@@ -1606,14 +1644,14 @@ const where=(c,i)=>i==0?'före '+c[0].y:i==c.length?'efter '+c[i-1].y:c[i-1].y+'
 // hörnet visar alltid dina egna polletter i ett party, även när någon annan spelar
 function hud(p,done,me){
  const b=(k,n,l,say,off)=>`<button data-a="${k}" class="${me&&off||!n?'nil':''}" ${off||!me?'disabled':''} aria-label="${say}, ${n} polletter"><span class="coin ${k}">${ICON[k]}</span><em>${n}</em>${l}</button>`;
- return (p?`<div class="hud" role="group" aria-label="Dina polletter">${b('swap',p.b,'Byt låt','Byt låt',done||!p.b)}${b('lock',p.l,'Säkra','Säkra korten och avsluta turen',done||!p.l||!S.pend.length)}</div>`:'')+
+ return (p?`<div class="hud" role="group" aria-label="Dina polletter">${b('swap',p.b,'Byt låt','Byt låt',done||!p.b)}${b('lock',p.l,'Säkra','Säkra korten och avsluta turen',done||!p.l||!S.pend.length||lastCall())}</div>`:'')+
   (S.time&&!done?`<div class="clock" role="timer" aria-label="Tid kvar"><b>${fmt(S.time)}</b><i></i></div>`:'');
 }
 const purse=p=>`<span class="purse" role="img" aria-label="${own(p.n)} polletter: ${p.b} för byte, ${p.l} för säkring">${[['swap',p.b],['lock',p.l]].map(([k,n])=>`<span><span class="coin ${k}" data-c="${k}">${ICON[k]}</span>${n}</span>`).join('')}</span>`;
 const chips=()=>S.p.map((x,i)=>{
  if(i!=S.t&&!here(x.id))return'';
  const w=i==S.t&&S.pick!='bank'?S.pend.length:0,c=x.c.length-w;
- return `<span class="chip ${i==S.t?'on':''}" style="--c:${COL[i%8]};--p:${c/S.goal*100}%">${x.id===P.me?'Du':esc(x.n)} ${c}/${S.goal}${w?` (+${w})`:''}</span>`}).join('');
+ return `<span class="chip ${i==S.t?'on':''}" style="--c:${COL[i%8]};--p:${Math.min(1,c/S.goal)*100}%">${x.id===P.me?'Du':esc(x.n)} ${S.duel&&c>=S.goal?kort(c):c+'/'+S.goal}${w?` (+${w})`:''}</span>`}).join('');
 // rutan runt skivan säger alltid vad som gäller: byt låt (gul), någon gissar (skivan snurrar), rätt eller fel
 const named=i=>S.p[i].id===P.me?'Du':esc(S.p[i].n);
 function news(){
@@ -1622,7 +1660,7 @@ function news(){
  return t?t+(S.why=='swap'||S.why=='more'?'':' '+nu):S.n>1?nu:mine()?'Du börjar.':`${n} börjar.`;
 }
 const upNext=()=>{const o=ahead(),x=o.p[o.t];return'Nästa är '+(x.id===P.me?'du':esc(x.n))};
-const choice=()=>{const w=mine()?'Du':esc(S.p[S.t].n),k=kort(S.pend.length);return!S.res?upNext():S.pick=='more'?`${w} chansar på en låt till`:`${w} låser in ${k}`+(ahead().win!=null?' och vinner':'')};
+const choice=()=>{const w=named(S.t),i=ahead().win,v=i!=null?named(i):'';return!S.res?(v?v+' vinner':upNext()):S.pick=='more'?`${w} chansar på en låt till`:`${w} låser in ${kort(S.pend.length)}`+(i===S.t?' och vinner':v?`, men ${v=='Du'?'du':v} vinner`:'')};
 const told=()=>choice()+(ahead().win!=null?'!':`. ${S.pick=='bank'?upNext()+'. ':''}${esc(hostName())} byter låt snart.`);
 function verdict(){
  const n=esc(S.p[S.t].n);
@@ -1631,23 +1669,23 @@ function verdict(){
 }
 const place=()=>S.sel===null?'Tryck på + där låten passar.':'Svara, eller byt plats.';
 function stage(){
- const p=S.p[S.t],n=esc(p.n),me=mine(),deck=dj(),dn=esc(hostName()),old=S.n>1,rem=far(),hear=old&&!rem?' Det som spelas nu är förra låten.':'';
+ const p=S.p[S.t],n=esc(p.n),me=mine(),deck=dj(),dn=esc(hostName()),old=S.n>1,rem=far(),kl=klipp(),snd=loud(),hear=old&&!kl?' Det som spelas nu är förra låten.':'';
  if(S.res!==null){
-  const h=S.hit||{},ends=p.c.length>=S.goal||h.a&&h.t&&h.y,go=ready(),v=verdict();
-  if(go&&deck){const o=ahead(),own=!rem&&o.p[o.t].id===P.me,cs=rem&&o.win==null?clipState(o.cur):'ok';
+  const h=S.hit||{},ends=p.c.length>=S.goal||h.a&&h.t&&h.y&&!lastCall(),go=ready(),v=verdict();
+  if(go&&deck){const o=ahead(),own=!kl&&o.p[o.t].id===P.me,cs=kl&&o.win==null?clipState(o.cur):'ok';
    if(cs!='ok')return{c:'off next',i:'♪',h:choice()+'!',t:cs=='err'?'Nästa klipp går inte att hämta just nu. Spelet försöker igen.':'Hämtar nästa klipp…'};
    return{c:'wait next',i:o.win!=null?'★':'▶',h:choice()+'!',
    t:o.win!=null?'Tryck för att visa vinnaren.':(S.pick=='bank'?upNext()+'. ':'')+(own?'Tryck när alla har sett resultatet, och låt en kompis starta låten.':'Tryck för att byta låt när alla har sett resultatet.')}}
   return{c:v.c,i:v.i,h:v.h,t:(v.t?v.t+' ':'')+(go?told():ends?`Vänta. ${n} låser in sina kort.`:`Vänta. ${n} väljer mellan en ny låt och att låsa in ${kort(S.pend.length)}.`)};
  }
- if(rem&&S.heard)return{c:'on'+(clipOff()?' mute':clipIdle()?' idle':''),i:'<i></i><i></i><i></i>',h:me?'Din tur!':`${n} gissar`,
-  t:(clipOff()=='err'?'Klippet gick inte att ladda.':clipOff()?'Ljudet är av i din mobil.':me?place():'Lyssna med.')};
+ if(kl&&S.heard)return{c:'on'+(snd&&clipOff()?' mute':(snd?clipIdle():me&&clipAt()>=1)?' idle':''),i:'<i></i><i></i><i></i>',h:me?'Din tur!':`${n} gissar`,
+  t:(snd&&clipOff()=='err'?'Klippet gick inte att ladda.':snd&&clipOff()?'Ljudet är av i din mobil.':me?place():rem?'Lyssna med.':`Låten spelas på ${deck?'din':own(hostName())} mobil.`)};
  if(S.heard)return{c:'on',i:'<i></i><i></i><i></i>',h:me?'Din tur!':`${n} gissar`,
   t:(me?place():deck?'Tryck på skivan om låten har stannat.':`Låten spelas på ${own(hostName())} mobil.`)};
- if(!deck)return{c:'off',i:'♪',h:me?'Din tur!':own(p.n)+' tur',t:`Vänta, ${dn} startar låten snart.${old&&!rem?' Nu hörs förra låten.':''}`};
- if(rem){
+ if(!deck)return{c:'off',i:'♪',h:me?'Din tur!':own(p.n)+' tur',t:`Vänta, ${dn} startar låten snart.${old&&!kl?' Nu hörs förra låten.':''}`};
+ if(kl){
   const cs=clipState(S.cur);
-  return cs=='ok'?{c:'wait',i:'▶',h:old?'Ny låt! Tryck för att starta':'Tryck för att starta låten',t:news()+' Alla hör den samtidigt.'}
+  return cs=='ok'?{c:'wait',i:'▶',h:old?'Ny låt! Tryck för att starta':'Tryck för att starta låten',t:news()+(rem?' Alla hör den samtidigt.':'')}
    :{c:'off',i:'♪',h:cs=='err'?'Klippet går inte att hämta':'Hämtar klippet…',t:cs=='err'?'Kolla nätet. Spelet försöker igen av sig självt.':news()};
  }
  return{c:'wait',i:'▶',h:old?'Ny låt! Tryck för att byta':'Tryck för att starta låten',t:news()+(own1()?' Låt en kompis starta låten.':'')+hear};
@@ -1656,7 +1694,7 @@ function board(){
  const s=stage(),v=`<span class="vinyl"><span class="ico">${s.i}</span></span>`,go=S.res!==null&&ready()&&dj(),o=go?ahead():S,q=verdict();
  const btn=o.win!=null||o.p[o.t].id===P.me;
  return (go&&!mine()?`<div class="verdict ${q.c}"><b aria-hidden="true">${q.i}</b><span>${q.h} ${q.t}</span></div>`:'')+
-  `<div class="stage ${s.c}" ${go?`data-k="${esc(nkey())}"`:''}>${!dj()||S.res!==null&&!go?v:far()?`<button class="tap" data-a="spin" aria-label="${o.win!=null?'Visa vinnaren':go?'Byt låt':'Starta låten'}">${v}</button>`:btn?`<button class="tap" data-a="${go?'go':'pass'}" aria-label="${o.win!=null?'Visa vinnaren':go?'Byt låt':'Starta låten'}">${v}</button>`:`<a class="tap play" target="_blank" rel="noopener" href="${link(o.cur)}" aria-label="${go?'Byt låt':'Öppna låten i Spotify'}">${v}</a>`}<div class="say" role="status"><h2>${s.h}</h2><p id="cue">${s.t}</p></div>${far()&&S.res===null?`<button class="replay" data-a="replay" style="--p:${clipAt()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500M4.500 4v4h4"/></svg><span class="l1">Spela igen</span><span class="l2">${LJUD}</span></button>`:''}</div>`;
+  `<div class="stage ${s.c}" ${go?`data-k="${esc(nkey())}"`:''}>${!dj()||S.res!==null&&!go?v:klipp()?`<button class="tap" data-a="spin" aria-label="${o.win!=null?'Visa vinnaren':go?'Byt låt':'Starta låten'}">${v}</button>`:btn?`<button class="tap" data-a="${go?'go':'pass'}" aria-label="${o.win!=null?'Visa vinnaren':go?'Byt låt':'Starta låten'}">${v}</button>`:`<a class="tap play" target="_blank" rel="noopener" href="${link(o.cur)}" aria-label="${go?'Byt låt':'Öppna låten i Spotify'}">${v}</a>`}<div class="say" role="status"><h2>${s.h}</h2><p id="cue">${s.t}</p></div>${S.res===null&&(loud()||klipp()&&mine())?`<button class="replay" data-a="replay" style="--p:${clipAt()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500M4.500 4v4h4"/></svg><span class="l1">Spela igen</span><span class="l2">${LJUD}</span></button>`:''}</div>`;
 }
 const busyTyping=()=>S.sel!==null||!!(S.g.a+S.g.t+S.g.y); // artist, namn och år syns först när spelaren har lagt låten
 const live=()=>[['a','Artist'],['t','Låtens namn'],['y','Årtal']].map(([k,l])=>`<div class="box"><small>${l}</small>${k=='y'&&secret()&&S.g.y?'<span class="hid"><span class="back" aria-hidden="true">?</span>Dolt</span>':esc(S.g[k])||'…'}</div>`).join('');
@@ -1669,9 +1707,12 @@ function tipText(){
  return y||w?`<p class="tip">${n} ${[y,w].filter(Boolean).join(' och ')}.</p>`:'';
 }
 function moves(){
- const me=mine(),p=S.p[S.t],n=S.pend.length,full=p.c.length>=S.goal,h=S.hit||{},ace=S.res&&h.a&&h.t&&h.y;
+ const me=mine(),p=S.p[S.t],n=S.pend.length,full=p.c.length>=S.goal,h=S.hit||{},last=lastCall(),ace=S.res&&h.a&&h.t&&h.y&&!last;
  if(!me||ready())return me&&!dj()?`<p class="sent"><b aria-hidden="true">${S.res?'✓':'♪'}</b><span>${told()}</span></p>`:'';
- return (full||ace?'':`<button class="main" data-a="more">Chansa på en låt till<small>Gissar du fel tappar du ${kort(n)}</small></button>`)+`<button class="main" data-a="bank">Lås in ${kort(n)}${full?' och vinn':' och avsluta turen'}</button>`;
+ const bank=(t,x)=>`<button class="main" data-a="bank">${t}${x?`<small>${x}</small>`:''}</button>`,more=x=>`<button class="main" data-a="more">Chansa på en låt till<small>${x}</small></button>`;
+ if(full)return after('bank').win===S.t?bank(`Lås in ${kort(n)} och vinn`):bank('Lås in '+kort(n),S.duel?'':last?'Då är du ikapp och det blir ett avgörande.':'Du är i mål! De andra får spela klart rundan.');
+ if(last)return more(`Du behöver ${kort(S.goal-p.c.length)} till för att komma ikapp`)+bank('Sluta här','Då kan du inte vinna.');
+ return (ace?'':more('Gissar du fel tappar du '+kort(n)))+bank(`Lås in ${kort(n)} och avsluta turen`);
 }
 // valet byter bara ut rutan och knapparna, så att resultatet ligger still för alla
 function picked(){if(tense&&!tense.open)return;const b=$('#bd'),a=$('#acts');if(!b||!a)return render();b.innerHTML=!mine()||ready()&&dj()?board():'';a.innerHTML=moves();
@@ -1687,17 +1728,17 @@ function result(me){
  const lost=S.lost?` Du tappade ${S.lost} ${S.lost>1?'olåsta':'olåst'} kort.`:'';
  const won2=both?`<div class="toast">${me?'':esc(p.n)+' får '}${h.y?'+1 bytespollett och +1 säkringspollett!':'+1 bytespollett!'}</div>`:'';
  const side=(me?`<h2 role="status">${S.res?(S.out?'Tiden är ute, men platsen var rätt!':ace?'Full träff!':'Rätt plats!'):(S.out?'Tiden är ute!':'Fel plats.')+lost}</h2>`:'')+
-  (h.any?`<div class="row">${mark(h.a,'Artist')}${mark(h.t,'Titel')}${mark(h.y,'Exakt år')}</div>`:'')+won2+(me?'':tipText());
+  (h.any?`<div class="row">${mark(h.a,'Artist')}${mark(h.t,'Titel')}${mark(h.y,'Exakt år')}</div>`:'')+won2+(me?'':tipText())+(loud()&&!far()?`<button class="hear" data-a="hear">${hearText()}</button>`:'');
  return `<div id="bd">${!me||ready()&&dj()?board():''}</div><div class="facit">${card(s,'big '+(S.res?'':'no'))}${side?`<div class="side">${side}</div>`:''}</div>`+
   `<div id="acts">${moves()}</div>`;
 }
 // ---------- spelvyn: det viktigaste först ----------
 // Din tur: bordet är störst. Någon annans tur: årsgissningen och sedan deras bord. Ditt eget bord ligger då i fliken längst ner.
 let mineOpen=false;
-const foot=n=>`<p class="foot">${esc(P.d.name)}, kod ${P.code}${far()?'. Klipp från Deezer':''}</p><div class="row">${dj()?(mine()?'':`<button data-a="skip">Hoppa över ${n}</button>`)+'<button data-a="out">Avsluta partyt</button>':'<button data-a="out">Lämna partyt</button>'}</div>`;
+const foot=n=>`<p class="foot">${esc(P.d.name)}, kod ${P.code}${klipp()?'. Klipp från Deezer':''}</p><div class="row">${dj()?(mine()?'':`<button data-a="skip">Hoppa över ${n}</button>`)+'<button data-a="out">Avsluta partyt</button>':'<button data-a="out">Lämna partyt</button>'}</div>`;
 function game(){
  const p=S.p[S.t],done=S.res!==null,me=mine(),n=esc(p.n);
- const top=hud(me?p:null,done,me)+`<div class="row" id="chips">${chips()}</div>`;
+ const top=hud(me?p:null,done,me)+`<div class="row" id="chips">${chips()}</div><div id="final">${finale()}</div>`;
  if(me)return top+(done?result(1)+`<div id="tl">${line(p,0)}</div>`+yearResult():board()+`<div id="tl" class="hero">${line(p,1)}</div>
   <div class="bonus"><b>Bonus</b><span>Kan du låten?</span><span class="win" role="img" aria-label="Rätt artist och namn ger en bytespollett, rätt år också en säkringspollett"><span class="coin swap">${ICON.swap}</span><span class="coin lock">${ICON.lock}</span></span></div>
   <div class="guess slim"><input id="g-a" data-g="a" value="${esc(S.g.a)}" maxlength="60" placeholder="Artist" aria-label="Artist" autocomplete="off" autocorrect="off"><input id="g-t" data-g="t" value="${esc(S.g.t)}" maxlength="60" placeholder="Låtens namn" aria-label="Låtens namn" autocomplete="off" autocorrect="off"><input id="g-y" data-g="y" value="${esc(S.g.y)}" placeholder="Årtal" aria-label="Exakt årtal" inputmode="numeric" maxlength="4" autocomplete="off"></div>
@@ -1706,7 +1747,7 @@ function game(){
  return top+(done?result(0)+yearResult():board()+`<div id="yg">${yearBox()}</div><p id="ygo">${others()}</p>`)+`
   <section class="seat theirs ${done?'':'big-t'}" style="--c:${hueOf(S.t)}"><header>${disc(S.t,p.n,'?')}<h2>${own(p.n)} bord</h2>${purse(p)}</header>
    <div id="tl">${line(p,done||secret()?0:2)}</div>${done?'':`<p id="spot">${spotText()}</p><div class="guess" id="live" ${busyTyping()?'':'hidden'}>${live()}</div>`}</section>
-  ${my?'':'<p class="late">Du är med från och med nästa tur.</p>'}`+foot(n)+dock(my);
+  ${my?'':`<p class="late">${S.duel||S.p.some(reached)?'Du är med från nästa spel.':'Du är med från och med nästa tur.'}</p>`}`+foot(n)+dock(my);
 }
 // raden längst ner i party: ditt eget bord i en flik, och reaktionerna
 function dock(my){
@@ -1741,7 +1782,6 @@ function render(){
  app.html='';flash=false;paintChat();tick();
 }
 function confetti(){for(let i=0;i<70;i++){const e=document.createElement('i');e.className='conf';e.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 60%);animation-delay:${Math.random()*.5}s`;document.body.append(e);setTimeout(()=>e.remove(),2700)}}
-const won=p=>{if(p.c.length<S.goal)return false;S.win=S.t;confetti();SND.good();return true};
 // efter varje drag: spara, skicka till de andra i partyt och rita om
 const moved=()=>{commit();render();scrollTo(0,0)};
 
@@ -1758,8 +1798,8 @@ function announce(swap,from){
  if(tense)tense.drop();
  if(document.hidden||cast){if(cast)shown=tkey();if(swap)swap();return Promise.resolve()} // syns inte skärmen visas den när man kommer tillbaka
  shown=tkey();
- const w=$('#turn'),me=mine(),p=S.p[S.t],say=me?'Din tur!':own(p.n)+' tur',cx=innerWidth/2,cy=innerHeight*.4,D=me?210:170;
- w.className=me?'me':'';w.style.cssText=`--c:${hueOf(S.t)};--d:${D}px;--f:${Math.min(me?17:14,142/Math.max(6,me?8:[...p.n].length+4)).toFixed(1)}`;
+ const w=$('#turn'),me=mine(),p=S.p[S.t],last=lastCall(),say=me?(S.duel?'Avgörande!':last?'Sista chansen!':'Din tur!'):own(p.n)+(last?' sista chans':' tur'),cx=innerWidth/2,cy=innerHeight*.4,D=me?210:170;
+ w.className=me?'me':'';w.style.cssText=`--c:${hueOf(S.t)};--d:${D}px;--f:${Math.min(me?17:14,142/Math.max(6,me?say.length:[...p.n].length+(last?12:4))).toFixed(1)}`;
  w.innerHTML=`<span class="rays"></span><i class="lp"><b>${first(p.n,'?')}</b></i><strong>${say}</strong>`;
  const r=w.querySelector('.lp'),t=w.querySelector('strong'),reach=(a,b)=>Math.hypot(Math.max(a,innerWidth-a),Math.max(b,innerHeight-b))+4,ring=(q,a,b)=>({clipPath:`circle(${q}px at ${a}px ${b}px)`});
  const x=from?from.x+from.width/2:innerWidth,y=from?from.y+from.height/2:cy,IN=swap?300:200,STAY=me?1080:860,OUT=340;
@@ -1857,6 +1897,10 @@ pass.onclick=e=>{const b=e.target.closest('a,button');if(!b)return;pass.close();
 // tiden går från att skivan trycks, även medan Spotify är öppet
 function tick(){
  if(P)guard();
+ if(S&&S.win==null&&S.heard&&S.res===null&&!loud()&&klipp()&&mine()){ // Live: ringen runt Spela igen följer klippet i hostens mobil
+  const b=$('.replay'),e=$('.stage');if(b)b.style.setProperty('--p',clipAt());
+  if(e&&e.classList.contains('idle')!==clipAt()>=1)heard();
+ }
  if(!S||!S.end||S.res!==null||S.win!=null||busy||document.hidden)return;
  const ms=S.end-Date.now(),s=Math.max(0,Math.ceil(ms/1000)),c=$('.clock');if(!c)return;
  // är mobilen som gissar borta rättar någon annan i partyt i stället
@@ -2236,7 +2280,7 @@ function nerv(swap){
  const it=tense={open:false,turned:false,drop,end(){turn1();show1();drop()}};
  if(app.contains(document.activeElement))document.activeElement.blur(); // tangentbordet ska inte ligga i vägen
  if(pass.open)pass.close();if(mineOpen)flap(false);
- w.hidden=false;app.inert=true;if(far())clip.muted=true;
+ w.hidden=false;app.inert=true;if(loud())clip.muted=true;
  function drop(){
   if(gone)return;gone=true;T.forEach(clearTimeout);if(snd)snd.stop();if(tense===it)tense=null;
   clip.muted=false;app.inert=false;w.hidden=true;w.innerHTML='';const f=$('.facit .card');if(f)f.style.visibility='';
@@ -2309,7 +2353,7 @@ function dress(){
 // ---------- party: mobilerna delar läget via Firebase ----------
 // parties/KOD: name, host, goal, time, pl (spelare), g (läget), play (när hosten startade låten), live (det som gissas just nu), yg (årsgissningarna)
 const DB='https://latlinjen-default-rtdb.europe-west1.firebasedatabase.app/parties/',OLD=12*36e5;
-const VER=SONGS.length+'-'+[...SONGS.map(s=>s.k).join('')].reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,7)+'-6'; // siffran sist höjs när partyläget ändras, så att gamla och nya sidor inte blandas
+const VER=SONGS.length+'-'+[...SONGS.map(s=>s.k).join('')].reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,7)+'-7'; // siffran sist höjs när partyläget ändras, så att gamla och nya sidor inte blandas
 const rnd=()=>Math.random().toString(36).slice(2,10),NOW={'.sv':'timestamp'};
 const here=i=>{const p=P.d.pl&&P.d.pl[i];return!!p&&!p.x};
 const crew=()=>Object.keys(P.d.pl||{}).filter(here).sort((a,b)=>(b==P.d.host)-(a==P.d.host)||P.d.pl[a].j-P.d.pl[b].j||(a<b?-1:1));
@@ -2333,7 +2377,7 @@ async function make(){
  for(let i=0;i<25;i++){
   const code=String(1000+Math.random()*9000|0),at=await rest(code+'/at');
   if(typeof at=='number'&&Date.now()-at<OLD)continue; // koden används
-  await rest(code,'PUT',{v:VER,name:cfg.title.trim()||n+(/[sxz]$/i.test(n)?'':'s')+' party',host:me,at:NOW,goal:cfg.goal,time:cfg.timer?cfg.min*60:0,year:cfg.years,far:cfg.far,pl:{[me]:{n,j:NOW}}});
+  await rest(code,'PUT',{v:VER,name:cfg.title.trim()||n+(/[sxz]$/i.test(n)?'':'s')+' party',host:me,at:NOW,goal:cfg.goal,time:cfg.timer?cfg.min*60:0,year:cfg.years,far:cfg.far,spot:!cfg.far&&cfg.spot,pl:{[me]:{n,j:NOW}}});
   return enter(code,me);
  }
  fail('Alla koder är upptagna. Försök igen.');
@@ -2453,11 +2497,14 @@ function derive(news){
   S.sel=ok&&Number.isInteger(l.i)&&l.i>=0&&l.i<=c?l.i:null;S.g={a:s('a'),t:s('t'),y:s('y').slice(0,4)};
  }
  follow();scout();jam();
+ // Live: den som har tur kan be hostens mobil att spela klippet igen
+ const p=ask1()&&l.p;if(p&&p!==P.rp){const go=P.rpOn;P.rp=p;if(go&&loud()&&!far()&&S.res===null&&S.heard)replay()}P.rpOn=true;
 }
+const ask1=()=>{const l=P.d.live;return!!l&&l.k===songKey()&&typeof l.p=='string'};
 const swapIn=(q,h)=>{const e=$(q);if(e&&e.html!==h){e.html=h;e.innerHTML=h}};
 function paint(){ // ritar bara om det som ändrats, så att den som skriver inte blir störd
  if(!S||S.win!=null||tense&&!tense.open)return;
- swapIn('#chips',chips());
+ swapIn('#chips',chips());swapIn('#final',finale());
  if(S.res===null){
   heard();
   if(!mine()){
@@ -2472,14 +2519,14 @@ function paint(){ // ritar bara om det som ändrats, så att den som skriver int
 // ---------- läget skickas som en kort text ----------
 const b36=a=>a.map(c=>SONGS.indexOf(c).toString(36).padStart(2,'0')).join('');
 const un36=s=>(String(s||'').match(/../g)||[]).map(x=>SONGS[parseInt(x,36)]).filter(Boolean);
-const pack=()=>JSON.stringify({r:S.rev,w:S.w,by:S.by,id:S.gid,n:S.n,t:S.t,goal:S.goal,time:S.time,win:S.win,res:S.res,out:S.out,lost:S.lost,at:S.at,why:S.why,pv:S.pv,pk:S.pick,hit:S.hit,yg:S.yg,tip:S.tip,year:S.year?1:0,ev:S.ev&&{...S.ev,s:b36([S.ev.s])},cur:b36([S.cur]),pend:b36(S.pend.map(x=>BY.get(x))),deck:b36(S.deck),p:S.p.map(p=>[p.id,p.n,b36(p.c),p.b,p.l,p.m])});
+const pack=()=>JSON.stringify({r:S.rev,w:S.w,by:S.by,id:S.gid,n:S.n,t:S.t,goal:S.goal,time:S.time,win:S.win,duel:S.duel,res:S.res,out:S.out,lost:S.lost,at:S.at,why:S.why,pv:S.pv,pk:S.pick,hit:S.hit,yg:S.yg,tip:S.tip,year:S.year?1:0,ev:S.ev&&{...S.ev,s:b36([S.ev.s])},cur:b36([S.cur]),pend:b36(S.pend.map(x=>BY.get(x))),deck:b36(S.deck),p:S.p.map(p=>[p.id,p.n,b36(p.c),p.b,p.l,p.m])});
 function unpack(str){
  let o;try{o=JSON.parse(str)}catch(e){}
  if(!o||!Array.isArray(o.p))return null;
  const int=(x,hi=1e9)=>Math.min(hi,Math.max(0,Math.trunc(+x)||0)),e=o.ev,es=e&&un36(e.s)[0],cur=un36(o.cur)[0];
  const p=o.p.map(([i,n,c,b,l,m])=>({id:String(i),n:String(n).slice(0,14),c:un36(c),b:int(b),l:int(l),m:int(m,MARKS-1)}));
  if(!p.length||!cur)return null;
- return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),at:int(o.at,9e12),why:String(o.why||''),pick:o.pk=='more'||o.pk=='bank'?o.pk:null,pv:o.pv==null?null:int(o.pv,p.length-1),hit:o.hit||{},yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,year:!!o.year,tip:o.tip?{y:String(o.tip.y||'').slice(0,4),l:int(o.tip.l,9999),r:int(o.tip.r,9999)}:null,
+ return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),duel:Array.isArray(o.duel)&&o.duel.length?o.duel.map(String).filter(i=>p.some(x=>x.id===i)):null,res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),at:int(o.at,9e12),why:String(o.why||''),pick:o.pk=='more'||o.pk=='bank'?o.pk:null,pv:o.pv==null?null:int(o.pv,p.length-1),hit:o.hit||{},yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,year:!!o.year,tip:o.tip?{y:String(o.tip.y||'').slice(0,4),l:int(o.tip.l,9999),r:int(o.tip.r,9999)}:null,
   ev:es?{id:String(e.id),k:e.k=='lock'?'lock':'swap',s:es,who:int(e.who,p.length-1),c:int(e.c)}:null,cur,pend:un36(o.pend).map(id),deck:un36(o.deck),p,sel:null,g:{a:'',t:'',y:''},heard:false,end:0};
 }
 function commit(){S.rev=(S.rev||0)+1;S.w=P.me+rnd();S.by=P.me;P.d.g=pack();push();follow();scout();jam()}
@@ -2510,7 +2557,7 @@ async function send(){ // berättar att musiken startat
 }
 function spin(){
  if(S.heard)return;
- const c=far()?CLIP.get(S.cur.k):null;if(far()&&!(c&&c.u))return;
+ const c=klipp()?CLIP.get(S.cur.k):null;if(klipp()&&!(c&&c.u))return;
  P.clip=c?{u:c.u,d:c.d}:{};P.played=songKey();P.d.play={k:P.played,at:Date.now()+P.skew,...P.clip};
  derive();send();
 }
@@ -2521,7 +2568,7 @@ function share(now){ // gissningen syns hos de andra medan man skriver
   const q=P;if(!q||!S||S.res!==null||!mine())return;
   if(q.typing){q.more=true;return}
   q.typing=true;
-  try{await rest(q.code+'/live','PUT',{k:songKey(),i:S.sel,...S.g})}catch(e){}
+  try{await rest(q.code+'/live','PUT',{k:songKey(),i:S.sel,...S.g,...(q.rq?{p:q.rq}:{})})}catch(e){}
   q.typing=false;if(q.more){q.more=false;share(true)}
  },now?0:250);
 }
@@ -2537,7 +2584,7 @@ function effects(o){
  if(news)fly(e.k,true,0,e.who).then(()=>{
   hold=false;
   if(!P||!S||!S.ev||S.ev.id!=e.id||S.n!=n||S.res!==null)return recall();
-  const who=esc(S.p[e.who].n),go=dj()&&!S.heard&&!far(),swap=e.k=='swap',btn=go&&!mine()?`Spela ${swap?'nya låten':'låt åt '+esc(S.p[S.t].n)}`:mine()?'Min tur':'Stäng';
+  const who=esc(S.p[e.who].n),go=dj()&&!S.heard&&!klipp(),swap=e.k=='swap',btn=go&&!mine()?`Spela ${swap?'nya låten':'låt åt '+esc(S.p[S.t].n)}`:mine()?'Min tur':'Stäng';
   reveal(swap?`${who} bytte bort den här`:`${who} låste in ${kort(e.c)}!`,swap?'':`Den här låten slapp ${who}:`,e.s,btn,go&&!mine()?link(S.cur):'');
   shut=setTimeout(()=>{if(pop.open)pop.close()},go?12e3:5e3);
  });
@@ -2580,7 +2627,7 @@ function lobby(){
   <section><h2>${who.length} av ${MAX} spelare</h2><ul class="pl">${who.map((i,x)=>`<li>${disc(x,nameOf(i),'?')}<span>${esc(nameOf(i))}${i==P.me?' (du)':''}</span>${still.includes(i)?'<span class="tag no">Ljudet av</span>':''}${i==d.host?`<span class="tag">${still.includes(i)?'Host':'Host och DJ'}</span>`:host?`<button class="x" data-kick="${esc(i)}" aria-label="Ta bort ${esc(nameOf(i))}">×</button>`:''}</li>`).join('')}</ul></section>
   ${rem||host?`<div class="head beat"><h2 id="beat-h">Lobbymusik</h2><button class="sw" data-a="beat" role="switch" aria-checked="${tuned()}" aria-labelledby="beat-h"></button></div>`:''}
   ${rem&&!armed?'<button class="main snd" data-a="sound">'+LJUD+'</button>':''}
-  <p class="note"><b>${MODE[+rem][0]}.</b> Först till ${+d.goal||10} kort${+d.time?`, ${fmt(+d.time)} minuter per låt`:', ingen tidsgräns'}. Årsgissningen är ${d.year===false?'av':'på'}. ${rem?'Klippen kommer från Deezer och spelas i allas mobiler.':`Hela låtarna spelas på ${own(hostName())} mobil.`}</p>
+  <p class="note"><b>${MODE[+rem][0]}.</b> Först till ${+d.goal||10} kort${+d.time?`, ${fmt(+d.time)} minuter per låt`:', ingen tidsgräns'}. Årsgissningen är ${d.year===false?'av':'på'}. ${rem?'Klippen kommer från Deezer och spelas i allas mobiler.':(klipp()?'Klippen kommer från Deezer och spelas på ':'Hela låtarna spelas i Spotify på ')+(host?'din mobil. Koppla gärna en högtalare.':own(hostName())+' mobil.')}</p>
   ${host?`<button class="go" data-a="begin" ${few?'disabled':''}>${few?'Väntar på fler spelare':'Starta partyt'}</button>`:`<p class="note"><b>Väntar på att ${esc(hostName())} startar</b></p>`}
   <button class="quiet" data-a="out">${host?'Avsluta partyt':'Lämna partyt'}</button></div>`;
 }
@@ -2593,13 +2640,13 @@ function lobbyRender(){
 }
 function begin(){
  const who=crew();if(who.length<2)return false;
- S={gid:rnd(),rev:P.base,p:who.map(i=>({id:i,n:nameOf(i),c:[],b:1,l:0,m:0})),t:0,goal:+P.d.goal||10,time:+P.d.time||0,year:P.d.year!==false,deck:P.deck||mix(),pend:[],win:null,ev:null};P.deck=null;
+ S={gid:rnd(),rev:P.base,p:who.map(i=>({id:i,n:nameOf(i),c:[],b:1,l:0,m:0})),t:0,goal:+P.d.goal||10,time:+P.d.time||0,year:P.d.year!==false,deck:P.deck||mix(),pend:[],win:null,duel:null,ev:null};P.deck=null;
  S.p.forEach(p=>p.c.push(take()));draw();return true;
 }
 function enlist(){ // den som joinat mitt i kommer med vid nästa turbyte
  for(const i of crew())if(!S.p.some(p=>p.id==i))S.p.push({id:i,n:nameOf(i),c:[take()],b:1,l:0,m:0});
 }
-const jump=()=>{S.pend=[];S.res=null;if(!won(S.p[S.t]))turn('skip')}; // hoppar över, korten behålls
+const jump=()=>{S.pend=[];S.res=null;turn('skip')}; // hoppar över, korten behålls
 const home0=()=>location.href.split(/[?#]/)[0];
 async function pushLink(b,data){
  if(navigator.share){try{await navigator.share(data)}catch(e){}return}
@@ -2621,14 +2668,15 @@ function quitParty(){
 }
 function skip(){
  const p=S.p[S.t],n=esc(p.n);
- const done=()=>{commit();next()};
+ const done=()=>{commit();if(S.win!=null){confetti();SND.good()}next()};
  ask(`Hoppa över ${n}?`,'Korten som redan ligger på tidslinjen är kvar.',[
   ['Hoppa över den här turen',()=>{if(S&&S.p[S.t].id==p.id&&S.win==null){jump();done()}}],
   [`Ta bort ${n} ur partyt`,()=>{if(!S)return;P.d.pl[p.id].x=true;tell(P.code+'/pl/'+p.id,'PATCH',{x:true});if(S.p[S.t].id==p.id&&S.win==null){jump();done()}}],
   ['Avbryt',()=>{}]]);
 }
-// ---------- Remote: samma klipp i allas mobiler ----------
-// Hosten letar upp klippet hos Deezer och skickar adressen till alla när låten startas. Alla startar vid samma klockslag.
+// ---------- klippen ----------
+// Hosten letar upp klippet hos Deezer och skickar adressen till alla när låten startas.
+// Remote: alla mobiler startar vid samma klockslag. Live: bara hostens mobil spelar, direkt vid trycket, och är tyst från svaret och framåt.
 const LJUD='Slå på ljudet',KLIPP='spinstreak-klipp',LEAD=900,CLIP=new Map(); // CLIP: låt -> {d: Deezers nummer, u: adress, till: så länge gäller adressen}. d=0 betyder att klipp saknas.
 const clip=new Audio();clip.preload='auto';
 let armed=false,off='',now={k:''},due=0; // armed: mobilen släpper fram ljud. off: 'blocked' eller 'err'
@@ -2640,7 +2688,8 @@ const gone=s=>{const c=CLIP.get(s.k);return!!c&&!c.d};
 const fresh=s=>{const c=CLIP.get(s.k);return!!c&&!!c.u&&c.till>Date.now()};
 const clipState=s=>fresh(s)?'ok':P.clipErr>1?'err':'load';
 const clipOff=()=>off,clipIdle=()=>!!now.begun&&clip.paused;
-const clipAt=()=>now.k&&now.k===(S&&songKey())&&clip.duration?Math.min(1,clip.currentTime/clip.duration):0;
+const ALL=30500; // ms: så länge spelar ett klipp
+const clipAt=()=>!loud()?Math.min(1,Math.max(0,(Date.now()+P.skew-Math.max(P.rqAt||0,P.d.play&&P.d.play.at||0))/ALL)):now.k&&now.k===(S&&songKey())&&clip.duration?Math.min(1,clip.currentTime/clip.duration):0;
 
 // Deezer tillåter inte vanliga anrop från andra sidor, så svaret hämtas som ett skript
 let dzn=0;
@@ -2677,7 +2726,7 @@ async function find(s){ // ger true om låten har ett klipp
 function keepClips(){const o={},day=-Math.floor(Date.now()/864e5);CLIP.forEach((c,k)=>{o[k]=c.d||day});store(KLIPP,o)}
 // nästa låt att leta upp: först den som ska spelas, sedan de överst i leken
 function wanted(){
- if(!P||!P.on||!far()||!dj()||S&&S.win!=null)return null;
+ if(!P||!P.on||!klipp()||!dj()||S&&S.win!=null)return null;
  const need=s=>s&&!gone(s)&&!fresh(s);
  if(S&&S.res===null&&!S.heard&&need(S.cur))return S.cur;
  if(S&&ready()){const o=ahead();if(o.win==null&&need(o.cur))return o.cur}
@@ -2686,7 +2735,7 @@ function wanted(){
  return need(top[0])?top[0]:top.find(s=>!CLIP.has(s.k))||null;
 }
 async function scout(){
- const q=P;if(!q||q.scouting||!far()||!dj())return;q.scouting=true;
+ const q=P;if(!q||q.scouting||!klipp()||!dj())return;q.scouting=true;
  await null;mend(q);
  let row=[]; // saknas många i rad är det något fel hos Deezer, och då stryks inga låtar
  try{
@@ -2718,20 +2767,22 @@ function clipIn(q){ // något om klippen har ändrats: visa det på hostens skä
 }
 
 // ---------- uppspelningen ----------
-const since=()=>Date.now()+P.skew-P.d.play.at-LEAD; // ms sedan låten började
+const lead=()=>far()?LEAD:0,since=()=>Date.now()+P.skew-P.d.play.at-lead(); // ms sedan låten började
 function follow(){
- if(!far()||!S||S.win!=null&&!now.k)return stopClip();
+ if(!loud()||!S||S.win!=null&&!now.k)return stopClip();
  const y=P.d.play,k=songKey();
  if(now.k&&now.k!==k)stopClip();
+ if(!far()&&S.res!==null&&now.k&&!now.quiet){now.quiet=now.begun=true;clearTimeout(due);clip.pause()} // Live: svaret ska höras utan låten
  if(now.k===k||!y||y.k!==k||typeof y.u!='string'||!/^https:\/\/[\w.-]+\.(dzcdn\.net|deezer\.com)\//.test(y.u))return;
  const late=P.clocked&&typeof y.at=='number'?since():0;
- now={k,u:y.u,d:+y.d||0,tries:0,begun:S.res!==null||late>26e3};off='';
+ now={k,u:y.u,d:+y.d||0,tries:0,begun:S.res!==null||late>26e3,quiet:S.res!==null};off='';
  clip.src=now.u;
  if(now.begun)return paintClip(); // kom in för sent, men kan spela klippet själv
- clearTimeout(due);due=setTimeout(()=>startClip(late>3e3?late/1000:0),Math.min(LEAD,Math.max(0,-late)));
+ const ms=Math.min(lead(),Math.max(0,-late)),go=()=>startClip(late>3e3?late/1000:0);
+ clearTimeout(due);if(ms)due=setTimeout(go,ms);else go();
 }
 function startClip(from=0){
- const k=now.k;if(!k)return;
+ const k=now.k;if(!k||now.quiet&&!now.again&&!far())return;
  if(clip.src!==now.u)clip.src=now.u;
  if(!tense)clip.muted=false;
  try{clip.currentTime=from}catch(e){}
@@ -2751,17 +2802,26 @@ async function lostClip(k){ // adressen kan ha gått ut: hämta en ny och prova 
  off='err';paintClip();
 }
 function replay(){if(!now.k)return;now.tries=0;startClip()}
+// Live: hosten kan höra låten igen när svaret har visats, och den som har tur kan be hostens mobil att spela om klippet
+const hearText=()=>now.again&&!clip.paused?'<b aria-hidden="true">■</b>Stoppa låten':'<b aria-hidden="true">▶</b>Hör låten';
+function hear(){if(!now.k)return;if(now.again&&!clip.paused)return clip.pause();now.again=true;clip.muted=false;replay()}
+function again1(b){
+ if(Date.now()+P.skew-(P.rqAt||0)<1500)return;
+ P.rqAt=Date.now()+P.skew;P.rq=rnd();share(true);heard();
+ const s=b.querySelector('svg');if(s&&!calm)s.animate([{rotate:'0deg'},{rotate:'-360deg'}],{duration:600,easing:'cubic-bezier(.3,0,.3,1)'});
+}
 function stopClip(){clearTimeout(due);if(!now.k)return;now={k:''};off='';clip.pause()}
 clip.addEventListener('error',()=>{if(now.k&&!clip.src.startsWith('data:'))lostClip(now.k)});
 clip.addEventListener('playing',()=>{now.begun=true});
 ['playing','pause','ended'].forEach(t=>clip.addEventListener(t,()=>paintClip()));
 clip.addEventListener('timeupdate',()=>{const b=$('.replay');if(b)b.style.setProperty('--p',clipAt())});
 function paintClip(){
- if(!far())return;
+ if(!P||!loud())return;
  if(!S)return void(P.on&&lobbyRender());
+ swapIn('.hear',hearText());
  if(S.res===null&&S.heard&&S.win==null)heard();
 }
-// mobiler släpper bara fram ljud efter ett tryck, så varje tryck i Remote passar på att låsa upp det
+// mobiler släpper bara fram ljud efter ett tryck, så varje tryck där klippen spelas passar på att låsa upp det
 function arm(){
  if(now.k){if(now.begun&&!off)return;const t=since()/1000;return startClip(t>3&&t<25?t:0)}
  clip.src='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
@@ -2770,10 +2830,10 @@ function arm(){
 addEventListener('click',e=>{
  if(armed)return;
  const a=(e.target.closest&&e.target.closest('[data-a]')||{dataset:{}}).dataset.a;
- if(P?!P.on||far():a=='join'||a=='make'&&cfg.far)arm();
+ if(P?!P.on||loud():a=='join'||a=='make'&&(cfg.far||!cfg.spot))arm();
 },true);
-function session(){ // Live: spelets småljud får inte stoppa Spotify. Remote, startljudet och lobbymusiken hörs även med mobilen på tyst.
- const t=far()||theme||ouv?'playback':'ambient';
+function session(){ // Spelets småljud får inte stoppa Spotify. Klippen, startljudet och lobbymusiken hörs även med mobilen på tyst.
+ const t=loud()||theme||ouv?'playback':'ambient';
  try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}
  const my=far()&&P.on&&P.d.pl&&P.d.pl[P.me];
  if(my&&!!my.s!==armed){if(armed)my.s=1;else delete my.s;tell(P.code+'/pl/'+P.me+'/s','PUT',armed?1:null)}
@@ -2924,10 +2984,11 @@ app.onclick=async ev=>{
  if(d.re){b.animate([{scale:1},{scale:1.35},{scale:1}],{duration:260});return react(+d.re)}
  if(a=='mine'){SND.slide(!mineOpen);return flap(!mineOpen)}
  if(a=='chat'){if(mineOpen)flap(false);return openChat(true)}
- if(a=='replay')return replay();
+ if(a=='replay')return loud()?replay():again1(b);
+ if(a=='hear')return hear();
  if(a=='beat'){const k=own2();cfg[k]=!cfg[k];keep();SND.flip(cfg[k]);b.setAttribute('aria-checked',cfg[k]);app.html=lobby();return jam()}
  if(a=='sound')return SND.tap(); // själva ljudet slås på i remote.js, direkt i trycket
- if(d.goal||d.mode!==undefined||d.opt||a=='timer'||a=='years')return menu(b,d);
+ if(d.goal||d.mode!==undefined||d.opt||a=='timer'||a=='years'||a=='spot')return menu(b,d);
  if(['make','join','stop','invite','share','out','skip','more'].includes(a)||d.kick)SND.tap();
  if(a=='rules')return unroll(b);
  if(d.year)return $('.tune').step(+d.year);
@@ -2942,7 +3003,7 @@ app.onclick=async ev=>{
  if(a=='invite')return invite(b);
  if(a=='out')return quitParty();
  if(a=='skip')return skip();
- if(a=='spin'){ // Remote: hosten startar klippet hos alla
+ if(a=='spin'){ // hosten startar klippet
   if(S.res===null)return S.heard?replay():clipState(S.cur)=='ok'?(SND.needle(),play()):0;
   if(!goOn())return;
   if(S.win==null){SND.needle();spin()}
@@ -2963,8 +3024,8 @@ app.onclick=async ev=>{
   S.ev={id:rnd(),k:a,s:old,who:S.t,c:n};
   if(a=='swap'){p.b--;draw('swap');moved();return reveal('Du bytte bort den här','',old,'Till nya låten')}
   p.l--;S.pend=[];flash=true;
-  if(won(p))return moved();
   turn('lock');moved();
+  if(S.win!=null){confetti();return SND.good()}
   return reveal(`${kort(n)} ${n>1?'inlåsta':'inlåst'}!`,'Den här låten slapp du:',old,(mine()?'Din':own(S.p[S.t].n))+' tur');
  }
  if(a=='more'||a=='bank'){
