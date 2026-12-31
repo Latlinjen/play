@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>SpinStreak</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="description" content="Lyssna på låten, gissa året och bygg din tidslinje. Skapa ett party och spela från varsin mobil.">
 <meta property="og:title" content="SpinStreak">
 <meta property="og:description" content="Lyssna på låten, gissa året och bygg din tidslinje.">
@@ -774,7 +774,7 @@ html:has(.intro){overflow:hidden}
 
 /* etiketten som ger ett knäpp på iPhone ligger över hela knappen */
 button:has(>.hap):not(.it){position:relative}
-.hap{position:absolute;inset:0;z-index:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.hap{position:absolute;inset:0;z-index:1;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .gap .hap{inset:16% -8px;z-index:2}
 .hap input{position:absolute;visibility:hidden;width:1px;height:1px;margin:0;padding:0}
 :disabled>.hap{display:none}
@@ -784,6 +784,8 @@ button:has(>.hap):not(.it){position:relative}
 .final b{color:var(--sun);font:800 1rem Unbounded,system-ui,sans-serif}
 .hear{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 16px 8px 12px;border-radius:99px;font-size:.92rem;white-space:nowrap}
 .hear b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sun);color:#1d1333;font-size:.72rem}
+/* ingen zoom när man trycker snabbt eller råkar nypa. Bläddring funkar som vanligt. */
+*{touch-action:pan-x pan-y}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
@@ -1367,9 +1369,11 @@ const Y0=Math.floor(Math.min(...SONGS.map(s=>s.y))/10)*10,Y1=Math.max(...SONGS.m
 const yearOf=i=>{const g=i===P.me&&P.gy&&P.gy.k===songKey()?P.gy:P.d.yg&&P.d.yg[i];return g&&g.k===songKey()&&Number.isInteger(g.y)&&g.y>=Y0&&g.y<=Y1?g.y:null};
 const marks=(n,x='')=>`<span class="marks ${x}" role="img" aria-label="${n} av ${MARKS} märken">${Array.from({length:MARKS},(_,i)=>`<i class="${i<n?'full':''}"></i>`).join('')}</span>`;
 const meP=()=>S.p.find(x=>x.id===P.me);
+// den som kom in mitt i en låt får gissa året direkt, och får sin plats när låten rättas
+const open1=()=>!S.duel&&!S.p.some(reached);
 const rolls=y=>`<span class="odo" aria-hidden="true">${[...String(y)].map(d=>`<span><i style="--d:${d}">${'0123456789'.split('').map(n=>`<b>${n}</b>`).join('')}</i></span>`).join('')}</span>`;
 function yearBox(){
- const my=meP();if(!S.year||!my||mine()||S.res!==null)return'';
+ const my=meP()||open1()&&{m:0};if(!S.year||!my||mine()||S.res!==null)return'';
  const y=yearOf(P.me),head=t=>`<div class="yg-h"><h2>${t}</h2>${marks(my.m)}<button class="x" data-a="year-shut" aria-label="Stäng">×</button></div>`;
  const slim=x=>`<button class="yg slim-y" data-a="year-open" ${x}>${ICON.year}<span><b>Bonus</b>Gissa året</span>${marks(my.m)}</button>`;
  if(!S.heard)return slim('disabled');
@@ -1382,7 +1386,7 @@ function yearBox(){
 }
 function others(){ // vilka fler som har gissat, men inte vad
  if(!S.year)return'';
- const n=S.p.filter((p,i)=>i!=S.t&&p.id!==P.me&&here(p.id)&&yearOf(p.id)!==null).map(p=>esc(p.n));
+ const n=crew().filter(i=>i!==S.p[S.t].id&&i!==P.me&&yearOf(i)!==null).map(i=>esc(nameOf(i)));
  return n.length?`<span class="back" aria-hidden="true">?</span>${n.length>1?n.slice(0,-1).join(', ')+' och '+n[n.length-1]:n[0]} har också lagt en gissning.`:'';
 }
 const TICK=12;
@@ -1587,7 +1591,7 @@ function take(){
 }
 function draw(why=''){S.cur=take();S.why=why;S.sel=S.res=S.hit=S.yg=S.tip=S.pick=null;S.out=S.heard=false;S.lost=S.end=S.at=0;S.g={a:'',t:'',y:''};S.n=(S.n||0)+1}
 function turn(why){
- S.pv=S.t;if(!S.p.some(reached))enlist(); // ingen ny kommer in när slutet har börjat
+ S.pv=S.t;if(open1())enlist(); // ingen ny kommer in när slutet har börjat
  const from=i=>{while(i<S.p.length&&!(here(S.p[i].id)&&(!S.duel||S.duel.includes(S.p[i].id))))i++;return i};
  let i=from(S.t+1);
  if(i>=S.p.length){ // rundan är klar, alla har haft lika många turer
@@ -1904,7 +1908,7 @@ function tick(){
  if(!S||!S.end||S.res!==null||S.win!=null||busy||document.hidden)return;
  const ms=S.end-Date.now(),s=Math.max(0,Math.ceil(ms/1000)),c=$('.clock');if(!c)return;
  // är mobilen som gissar borta rättar någon annan i partyt i stället
- if(ms<=0&&(mine()||ms<-(dj()?4e3:6e3+1500*S.p.findIndex(p=>p.id===P.me))))return answer(true);
+ if(ms<=0&&!P.stale&&(mine()||ms<-(dj()?4e3:meP()?6e3+1500*S.p.indexOf(meP()):2e4)))return answer(true);
  c.firstChild.textContent=fmt(s);c.style.setProperty('--left',Math.max(0,ms)/S.time/10+'%');c.classList.toggle('hot',s<=10);
  if(s!==sec&&s<=5&&s)SND.tick();sec=s;
 }
@@ -1925,6 +1929,7 @@ function heard(){
 }
 
 function answer(out){
+ if(open1())enlist(); // före rättningen, så att den som nyss kom in får sin årsgissning räknad
  const p=S.p[S.t],s=S.cur,G=S.g;let i=S.sel;
  // tiden ute utan vald plats: ett ifyllt årtal får bestämma platsen
  if(out&&i===null&&/^\d{4}$/.test(G.y.trim())){i=p.c.findIndex(c=>c.y>+G.y);if(i<0)i=p.c.length}
@@ -2331,6 +2336,8 @@ function nerv(swap){
  late(turn1,left-120);late(()=>w.classList.add('flip'),left);late(show1,left+130);late(land,left+HOLD);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&tense)tense.end()});
+// iPhone: stoppar zoom med två fingrar och dubbeltryck även där touch-action inte räcker
+['gesturestart','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}));
 
 // ---------- ett litet knäpp i fingret när man trycker ----------
 // Android vibrerar. iPhone har ingen vibration för webbsidor, men ger ett knäpp när fingret trycker på en etikett till ett reglage.
@@ -2433,13 +2440,13 @@ function net(off){const e=$('#net');if(e.hidden===!off)return;e.hidden=!off}
 function listen(){
  const q=P;if(!q)return;
  if(q.es)q.es.close();
- q.beat=Date.now();
+ q.beat=Date.now();q.stale=true; // tills databasen har svarat kan partyt ha gått vidare utan oss
  const es=q.es=new EventSource(DB+q.code+'.json'),live=()=>P===q&&q.es===es;
- const got=patch=>e=>{if(!live())return;q.beat=Date.now();q.lost=0;net(false);const m=JSON.parse(e.data);put(m.path,m.data,patch);update()};
+ const got=patch=>e=>{if(!live())return;q.beat=Date.now();q.lost=0;net(false);const m=JSON.parse(e.data);if(m.path=='/')q.stale=false;put(m.path,m.data,patch);update()};
  es.addEventListener('put',got(false));es.addEventListener('patch',got(true));
  es.addEventListener('keep-alive',()=>{q.beat=Date.now()});
  es.addEventListener('cancel',()=>es.close());
- es.onerror=()=>{if(!live())return;q.lost=q.lost||Date.now();if(es.readyState==2)setTimeout(()=>{if(live())listen()},2000)};
+ es.onerror=()=>{if(!live())return;q.stale=true;q.lost=q.lost||Date.now();if(es.readyState==2)setTimeout(()=>{if(live())listen()},2000)};
 }
 // Firebase hör av sig var 30:e sekund. Blir det tyst längre är linjen död.
 function guard(){
@@ -2447,7 +2454,7 @@ function guard(){
  if(P.lost&&Date.now()-P.lost>2500)net(true);
  if(Date.now()-P.beat>45e3)listen();
 }
-const wake=()=>{if(document.hidden)return;if(P){listen();awake()}tick()};
+const wake=()=>{if(document.hidden){if(P)P.stale=true;return}if(P){listen();awake()}tick()};
 document.addEventListener('visibilitychange',wake);
 addEventListener('online',()=>P&&listen());
 async function clock(){ // hur mycket mobilens klocka skiljer sig från databasens
@@ -2535,7 +2542,7 @@ async function push(){ // försöker tills draget kommit fram
  while(P===q&&S&&S.w!==q.ok){
   const w=S.w,rev=S.rev,body=pack();
   try{
-   if(miss){ // har någon annan hunnit före medan vi var borta gäller deras läge
+   if(miss||q.stale){ // har någon annan hunnit före medan vi var borta gäller deras läge
     const raw=await rest(q.code+'/g'),g=raw&&unpack(raw);
     if(P!==q)break;
     if(g&&g.rev>q.base&&g.by!==q.me){if(S.w===w)S.rev=0;q.d.g=raw;update();break}
