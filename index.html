@@ -1509,7 +1509,7 @@ const rules=()=>`<div class="rules"><button data-a="rules" aria-expanded="false"
   <ul class="bits"><li class="r"><strong>Live</strong>Ni är i samma rum. Klipp på 30 sekunder spelas från hostens mobil, så koppla gärna en högtalare. Vill ni ha hela låtar kan hosten välja Spotify. Då startar en kompis låten när hosten själv har tur.</li><li class="r"><strong>Remote</strong>Ni är på olika platser. Alla hör samma klipp på 30 sekunder i sin egen mobil och kan spela det igen. I chatten går det inte att skriva siffror, och inte heller svaret medan låten gissas.</li></ul>
   <h3 class="r">Så vinner du</h3>
   <p class="r">Lås in <strong style="display:inline">5, 7 eller 10 kort</strong>. Ni väljer målet innan ni startar.</p>
-  <ul class="bits"><li class="r"><strong>Chansa fritt</strong>Du får chansa på hur många låtar du vill, även när du är i mål.</li><li class="r"><strong>Sista chansen</strong>När någon når målet spelas rundan klart, så att alla får lika många turer.</li><li class="r"><strong>Avgörande</strong>Har flera lika många kort i toppen får de en tur var. Flest kort vinner.</li></ul>
+  <ul class="bits"><li class="r"><strong>Chansa</strong>Chansa på så många låtar du vill tills du har nått målet. Då kan du bara låsa in.</li><li class="r"><strong>Sista chansen</strong>När någon når målet spelas rundan klart, så att alla får lika många turer.</li><li class="r"><strong>Avgörande</strong>Har flera lika många kort i toppen får de en låt var. Flest kort vinner.</li></ul>
  </div></div></div></div>`;
 let eye;
 function unroll(b){
@@ -1624,7 +1624,7 @@ function settle(){
 const names=a=>[...a].sort((x,y)=>(y.id===P.me)-(x.id===P.me)).map(p=>p.id===P.me?'Du':esc(p.n));
 function finale(){ // skylten överst när det närmar sig slutet
  if(S.win!=null)return'';
- if(S.duel)return `<p class="final"><b>Avgörande!</b><span>${names(S.p.filter(p=>S.duel.includes(p.id)&&here(p.id))).join(' mot ')}. En tur var, flest kort vinner.</span></p>`;
+ if(S.duel)return `<p class="final"><b>Avgörande!</b><span>${names(S.p.filter(p=>S.duel.includes(p.id)&&here(p.id))).join(' mot ')}. En låt var, flest kort vinner.</span></p>`;
  const a=names(tops());if(!a.length)return'';
  return `<p class="final"><b>${mine()?'Sista chansen!':'Sista rundan!'}</b><span>${a.length>1?a.slice(0,-1).join(', ')+' och '+a[a.length-1]:a[0]} har ${S.goal} kort.</span></p>`;
 }
@@ -1688,7 +1688,7 @@ function stage(){
    if(cs!='ok')return{c:'off next',i:'♪',h:choice()+'!',t:cs=='err'?'Nästa klipp går inte att hämta just nu. Spelet försöker igen.':'Hämtar nästa klipp…'};
    return{c:'wait next',i:o.win!=null?'★':'▶',h:choice()+'!',
    t:o.win!=null?'Tryck för att visa vinnaren.':(S.pick=='bank'?upNext()+'. ':'')+(own?'Tryck när alla har sett resultatet, och låt en kompis starta låten.':'Tryck för att byta låt när alla har sett resultatet.')}}
-  return{c:v.c,i:v.i,h:v.h,t:(v.t?v.t+' ':'')+(go?told():`Vänta. ${n} väljer mellan en ny låt och att låsa in ${kort(S.pend.length)}.`)};
+  return{c:v.c,i:v.i,h:v.h,t:(v.t?v.t+' ':'')+(go?told():S.p[S.t].c.length>=S.goal?`Vänta. ${n} låser in sina kort.`:`Vänta. ${n} väljer mellan en ny låt och att låsa in ${kort(S.pend.length)}.`)};
  }
  if(kl&&S.heard)return{c:'on'+(snd&&clipOff()?' mute':(snd?clipIdle():me&&clipAt()>=1)?' idle':''),i:'<i></i><i></i><i></i>',h:me?'Din tur!':`${n} gissar`,
   t:(snd&&clipOff()=='err'?'Klippet gick inte att ladda.':snd&&clipOff()?'Ljudet är av i din mobil.':me?place():rem?'Lyssna med.':`Låten spelas på ${deck?'din':own(hostName())} mobil.`)};
@@ -1715,15 +1715,15 @@ const secret=()=>S.year&&S.res===null&&!mine();
 const spotText=()=>{const p=S.p[S.t];return S.sel===null?`${esc(p.n)} har inte valt plats än.`:secret()?`${esc(p.n)} har valt en hemlig plats.`:`${esc(p.n)} vill lägga låten ${where(p.c,S.sel)}.`};
 function tipText(){
  const t=S.tip,n=esc(S.p[S.t].n);if(!t)return'';
- const at=t.l&&t.r?t.l+'–'+t.r:t.l?'efter '+t.l:t.r?'före '+t.r:'',y=t.y&&!(S.hit&&S.hit.any)?`gissade på ${esc(t.y)}`:'',w=at?`lade låten ${at}`:'';
- return y||w?`<p class="tip">${n} ${[y,w].filter(Boolean).join(' och ')}.</p>`:'';
+ const at=t.l&&t.r?t.l+'–'+t.r:t.l?'efter '+t.l:t.r?'före '+t.r:'',w=at?`lade låten ${at}`:'';
+ return w?`<p class="tip">${n} ${w}.</p>`:'';
 }
 function moves(){
  const me=mine(),p=S.p[S.t],n=S.pend.length,full=p.c.length>=S.goal,last=lastCall(),risk='Gissar du fel tappar du '+kort(n);
  if(!me||ready())return me&&!dj()?`<p class="sent"><b aria-hidden="true">${S.res?'✓':'♪'}</b><span>${told()}</span></p>`:'';
  const bank=(t,x)=>`<button class="main" data-a="bank">${t}${x?`<small>${x}</small>`:''}</button>`,more=x=>`<button class="main" data-a="more">Chansa på en låt till<small>${x}</small></button>`;
- // man får alltid chansa vidare, även i mål och efter en full träff
- if(full)return(after('bank').win===S.t?bank(`Lås in ${kort(n)} och vinn`):bank('Lås in '+kort(n),S.duel?'':last?'Då är du ikapp.':'Du är i mål! De andra får spela klart rundan.'))+more(risk);
+ // vid målet går det inte att chansa mer, bara låsa in
+ if(full)return after('bank').win===S.t?bank(`Lås in ${kort(n)} och vinn`):bank('Lås in '+kort(n),S.duel?'':last?'Då är du ikapp och det blir ett avgörande.':'Du är i mål! De andra får spela klart rundan.');
  if(last)return more(`Du behöver ${kort(S.goal-p.c.length)} till för att komma ikapp`)+bank('Sluta här','Då kan du inte vinna.');
  return more(risk)+bank(`Lås in ${kort(n)} och avsluta turen`);
 }
@@ -1741,7 +1741,7 @@ function result(me){
  const lost=S.lost?` Du tappade ${S.lost} ${S.lost>1?'olåsta':'olåst'} kort.`:'';
  const won2=both?`<div class="toast">${me?'':esc(p.n)+' får '}${h.y?'+1 bytespollett och +1 säkringspollett!':'+1 bytespollett!'}</div>`:'';
  const side=(me?`<h2 role="status">${S.res?(S.out?'Tiden är ute, men platsen var rätt!':ace?'Full träff!':'Rätt plats!'):(S.out?'Tiden är ute!':'Fel plats.')+lost}</h2>`:'')+
-  (h.any?`<h3 class="said-h">${me?'Du':esc(p.n)} gissade</h3><ul class="said">${said(h.a,'Artist',h.ga)}${said(h.t,'Låt',h.gt)}${said(h.y,'År',h.gy)}</ul>`:'')+won2+(me?'':tipText())+(loud()?`<button class="hear" data-a="hear">${hearText()}</button>`:'');
+  `<h3 class="said-h">${me?'Du':esc(p.n)} gissade</h3><ul class="said">${said(h.a,'Artist',h.ga)}${said(h.t,'Låt',h.gt)}${said(h.y,'År',h.gy)}</ul>`+won2+(me?'':tipText())+(loud()?`<button class="hear" data-a="hear">${hearText()}</button>`:'');
  return `<div id="bd">${!me||ready()&&dj()?board():''}</div><div class="facit">${card(s,'big '+(S.res?'':'no'))}${side?`<div class="side">${side}</div>`:''}</div>`+
   `<div id="acts">${moves()}</div>`;
 }
@@ -3110,7 +3110,7 @@ app.onclick=async ev=>{
   return reveal(`${kort(n)} ${n>1?'inlåsta':'inlåst'}!`,'Den här låten slapp du:',old,(mine()?'Din':own(S.p[S.t].n))+' tur');
  }
  if(a=='more'||a=='bank'){
-  if(!S.res||S.pick)return;
+  if(!S.res||S.pick||a=='more'&&S.p[S.t].c.length>=S.goal)return;
   S.pick=a;if(a=='bank')SND.bank(S.pend.length);commit();picked();if(dj())scrollTo(0,0);
  }
 };
