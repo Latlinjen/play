@@ -786,6 +786,14 @@ button:has(>.hap):not(.it){position:relative}
 .hear b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sun);color:#1d1333;font-size:.72rem}
 /* ingen zoom när man trycker snabbt eller råkar nypa. Bläddring funkar som vanligt. */
 *{touch-action:pan-x pan-y}
+/* det spelaren gissade, i klartext */
+.said-h{margin:0 0 6px;font-size:1rem;overflow-wrap:anywhere}
+.said{display:grid;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.said li{display:flex;align-items:flex-start;gap:8px;font-weight:700;line-height:1.25}
+.said i{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-top:3px;border-radius:50%;background:#b3173f;color:#fff;font:800 .8rem system-ui,sans-serif}
+.said .yes i{background:#127a43}.said .nix i{background:#6b6280}.said .nix{font-weight:500}
+.said span{min-width:0;overflow-wrap:anywhere}
+.said small{display:block;font-size:.8rem;font-weight:600;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
@@ -1250,9 +1258,9 @@ function fly(k,out,delay=0,who){ // out: från hörnet till mitten, annars tvär
   const r=c.getBoundingClientRect(),e=document.createElement('div');
   e.className='coin fly '+k;e.innerHTML=ICON[k];document.body.append(e);
   const far=`translate(${r.x+r.width/2-innerWidth/2}px,${r.y+r.height/2-innerHeight*.42}px) scale(.42)`;
-  const mid='translate(0,0) scale(1.5) rotateY(720deg)';
+  const at=!out&&$('.toast'),q0=at&&at.getBoundingClientRect(),mid=q0?`translate(${q0.x+q0.width/2-innerWidth/2}px,${q0.y+q0.height/2-innerHeight*.42}px) scale(.45) rotateY(720deg)`:'translate(0,0) scale(1.5) rotateY(720deg)';
   const fr=out?[{transform:far+' rotateY(0)'},{transform:mid,offset:.45},{transform:mid,offset:.7},{transform:'scale(3) rotateY(720deg)',opacity:0}]
-   :[{transform:'scale(0) rotateY(0)'},{transform:mid,offset:.4},{transform:mid,offset:.6},{transform:far+' rotateY(1080deg)'}];
+   :[{transform:q0?mid.replace('.45','0'):'scale(0) rotateY(0)'},{transform:mid,offset:.4},{transform:mid,offset:.6},{transform:far+' rotateY(1080deg)'}];
   e.animate(fr,{duration:1050,easing:'ease-in-out',fill:'forwards'});
   if(out)setTimeout(()=>{const q=document.createElement('div');q.className='ring';q.style.color=k=='swap'?'#36b3ff':'#ffc83d';document.body.append(q);q.animate([{transform:'scale(1)',opacity:1},{transform:'scale(6)',opacity:0}],{duration:600,easing:'ease-out',fill:'forwards'});setTimeout(()=>q.remove(),620)},460);
   setTimeout(()=>{e.remove();done()},1050);
@@ -1496,12 +1504,12 @@ const rules=()=>`<div class="rules"><button data-a="rules" aria-expanded="false"
   <h3 class="r">Polletter</h3>
   <div class="coins">${perk('swap','Bytespollett','Gissa rätt artist och låtnamn. Använd den för att byta bort en låt du inte kan. Alla börjar med en.')}${perk('lock','Säkringspollett','Gissa rätt artist, låtnamn och exakt årtal. Använd den för att låsa in dina kort mitt i en låt du inte kan.')}${perk('year','Årsmärke',`Frivilligt. När någon annan har turen kan du trycka på Gissa året och gissa i hemlighet. Närmast får märket, om det är högst ${OFF} år fel. Tre märken blir en säkringspollett. Hosten kan stänga av årsgissningen.`)}</div>
   <h3 class="r">Bra att veta</h3>
-  <ul class="bits"><li class="r">Du behöver inte nämna featuring.</li><li class="r">Små stavfel är okej.</li><li class="r">Prickar du allt, med rätt plats, får du båda polletterna. Då låses korten in och turen går vidare.</li><li class="r">När tiden är ute räknas platsen du har valt.</li><li class="r">Ditt eget bord ligger i fliken längst ner när någon annan spelar. Bredvid den skickar du reaktioner som alla ser.</li><li class="r">Resultatet ligger kvar tills hosten byter låt.</li></ul>
+  <ul class="bits"><li class="r">Du behöver inte nämna featuring.</li><li class="r">Små stavfel är okej.</li><li class="r">Prickar du allt, med rätt plats, får du båda polletterna.</li><li class="r">När tiden är ute räknas platsen du har valt.</li><li class="r">Ditt eget bord ligger i fliken längst ner när någon annan spelar. Bredvid den skickar du reaktioner som alla ser.</li><li class="r">Resultatet ligger kvar tills hosten byter låt.</li></ul>
   <h3 class="r">Live eller Remote</h3>
   <ul class="bits"><li class="r"><strong>Live</strong>Ni är i samma rum. Klipp på 30 sekunder spelas från hostens mobil, så koppla gärna en högtalare. Vill ni ha hela låtar kan hosten välja Spotify. Då startar en kompis låten när hosten själv har tur.</li><li class="r"><strong>Remote</strong>Ni är på olika platser. Alla hör samma klipp på 30 sekunder i sin egen mobil och kan spela det igen. I chatten går det inte att skriva siffror, och inte heller svaret medan låten gissas.</li></ul>
   <h3 class="r">Så vinner du</h3>
   <p class="r">Lås in <strong style="display:inline">5, 7 eller 10 kort</strong>. Ni väljer målet innan ni startar.</p>
-  <ul class="bits"><li class="r"><strong>Sista chansen</strong>När någon når målet spelas rundan klart, så att alla får lika många turer.</li><li class="r"><strong>Avgörande</strong>Har flera nått målet får de en låt var. Flest kort vinner.</li></ul>
+  <ul class="bits"><li class="r"><strong>Chansa fritt</strong>Du får chansa på hur många låtar du vill, även när du är i mål.</li><li class="r"><strong>Sista chansen</strong>När någon når målet spelas rundan klart, så att alla får lika många turer.</li><li class="r"><strong>Avgörande</strong>Har flera lika många kort i toppen får de en tur var. Flest kort vinner.</li></ul>
  </div></div></div></div>`;
 let eye;
 function unroll(b){
@@ -1616,7 +1624,7 @@ function settle(){
 const names=a=>[...a].sort((x,y)=>(y.id===P.me)-(x.id===P.me)).map(p=>p.id===P.me?'Du':esc(p.n));
 function finale(){ // skylten överst när det närmar sig slutet
  if(S.win!=null)return'';
- if(S.duel)return `<p class="final"><b>Avgörande!</b><span>${names(S.p.filter(p=>S.duel.includes(p.id)&&here(p.id))).join(' mot ')}. En låt var, flest kort vinner.</span></p>`;
+ if(S.duel)return `<p class="final"><b>Avgörande!</b><span>${names(S.p.filter(p=>S.duel.includes(p.id)&&here(p.id))).join(' mot ')}. En tur var, flest kort vinner.</span></p>`;
  const a=names(tops());if(!a.length)return'';
  return `<p class="final"><b>${mine()?'Sista chansen!':'Sista rundan!'}</b><span>${a.length>1?a.slice(0,-1).join(', ')+' och '+a[a.length-1]:a[0]} har ${S.goal} kort.</span></p>`;
 }
@@ -1655,7 +1663,7 @@ const purse=p=>`<span class="purse" role="img" aria-label="${own(p.n)} polletter
 const chips=()=>S.p.map((x,i)=>{
  if(i!=S.t&&!here(x.id))return'';
  const w=i==S.t&&S.pick!='bank'?S.pend.length:0,c=x.c.length-w;
- return `<span class="chip ${i==S.t?'on':''}" style="--c:${COL[i%8]};--p:${Math.min(1,c/S.goal)*100}%">${x.id===P.me?'Du':esc(x.n)} ${S.duel&&c>=S.goal?kort(c):c+'/'+S.goal}${w?` (+${w})`:''}</span>`}).join('');
+ return `<span class="chip ${i==S.t?'on':''}" style="--c:${COL[i%8]};--p:${Math.min(1,c/S.goal)*100}%">${x.id===P.me?'Du':esc(x.n)} ${c>S.goal||S.duel&&c>=S.goal?kort(c):c+'/'+S.goal}${w?` (+${w})`:''}</span>`}).join('');
 // rutan runt skivan säger alltid vad som gäller: byt låt (gul), någon gissar (skivan snurrar), rätt eller fel
 const named=i=>S.p[i].id===P.me?'Du':esc(S.p[i].n);
 function news(){
@@ -1675,12 +1683,12 @@ const place=()=>S.sel===null?'Tryck på + där låten passar.':'Svara, eller byt
 function stage(){
  const p=S.p[S.t],n=esc(p.n),me=mine(),deck=dj(),dn=esc(hostName()),old=S.n>1,rem=far(),kl=klipp(),snd=loud(),hear=old&&!kl?' Det som spelas nu är förra låten.':'';
  if(S.res!==null){
-  const h=S.hit||{},ends=p.c.length>=S.goal||h.a&&h.t&&h.y&&!lastCall(),go=ready(),v=verdict();
+  const go=ready(),v=verdict();
   if(go&&deck){const o=ahead(),own=!kl&&o.p[o.t].id===P.me,cs=kl&&o.win==null?clipState(o.cur):'ok';
    if(cs!='ok')return{c:'off next',i:'♪',h:choice()+'!',t:cs=='err'?'Nästa klipp går inte att hämta just nu. Spelet försöker igen.':'Hämtar nästa klipp…'};
    return{c:'wait next',i:o.win!=null?'★':'▶',h:choice()+'!',
    t:o.win!=null?'Tryck för att visa vinnaren.':(S.pick=='bank'?upNext()+'. ':'')+(own?'Tryck när alla har sett resultatet, och låt en kompis starta låten.':'Tryck för att byta låt när alla har sett resultatet.')}}
-  return{c:v.c,i:v.i,h:v.h,t:(v.t?v.t+' ':'')+(go?told():ends?`Vänta. ${n} låser in sina kort.`:`Vänta. ${n} väljer mellan en ny låt och att låsa in ${kort(S.pend.length)}.`)};
+  return{c:v.c,i:v.i,h:v.h,t:(v.t?v.t+' ':'')+(go?told():`Vänta. ${n} väljer mellan en ny låt och att låsa in ${kort(S.pend.length)}.`)};
  }
  if(kl&&S.heard)return{c:'on'+(snd&&clipOff()?' mute':(snd?clipIdle():me&&clipAt()>=1)?' idle':''),i:'<i></i><i></i><i></i>',h:me?'Din tur!':`${n} gissar`,
   t:(snd&&clipOff()=='err'?'Klippet gick inte att ladda.':snd&&clipOff()?'Ljudet är av i din mobil.':me?place():rem?'Lyssna med.':`Låten spelas på ${deck?'din':own(hostName())} mobil.`)};
@@ -1707,16 +1715,17 @@ const secret=()=>S.year&&S.res===null&&!mine();
 const spotText=()=>{const p=S.p[S.t];return S.sel===null?`${esc(p.n)} har inte valt plats än.`:secret()?`${esc(p.n)} har valt en hemlig plats.`:`${esc(p.n)} vill lägga låten ${where(p.c,S.sel)}.`};
 function tipText(){
  const t=S.tip,n=esc(S.p[S.t].n);if(!t)return'';
- const at=t.l&&t.r?t.l+'–'+t.r:t.l?'efter '+t.l:t.r?'före '+t.r:'',y=t.y?`gissade på ${esc(t.y)}`:'',w=at?`lade låten ${at}`:'';
+ const at=t.l&&t.r?t.l+'–'+t.r:t.l?'efter '+t.l:t.r?'före '+t.r:'',y=t.y&&!(S.hit&&S.hit.any)?`gissade på ${esc(t.y)}`:'',w=at?`lade låten ${at}`:'';
  return y||w?`<p class="tip">${n} ${[y,w].filter(Boolean).join(' och ')}.</p>`:'';
 }
 function moves(){
- const me=mine(),p=S.p[S.t],n=S.pend.length,full=p.c.length>=S.goal,h=S.hit||{},last=lastCall(),ace=S.res&&h.a&&h.t&&h.y&&!last;
+ const me=mine(),p=S.p[S.t],n=S.pend.length,full=p.c.length>=S.goal,last=lastCall(),risk='Gissar du fel tappar du '+kort(n);
  if(!me||ready())return me&&!dj()?`<p class="sent"><b aria-hidden="true">${S.res?'✓':'♪'}</b><span>${told()}</span></p>`:'';
  const bank=(t,x)=>`<button class="main" data-a="bank">${t}${x?`<small>${x}</small>`:''}</button>`,more=x=>`<button class="main" data-a="more">Chansa på en låt till<small>${x}</small></button>`;
- if(full)return after('bank').win===S.t?bank(`Lås in ${kort(n)} och vinn`):bank('Lås in '+kort(n),S.duel?'':last?'Då är du ikapp och det blir ett avgörande.':'Du är i mål! De andra får spela klart rundan.');
+ // man får alltid chansa vidare, även i mål och efter en full träff
+ if(full)return(after('bank').win===S.t?bank(`Lås in ${kort(n)} och vinn`):bank('Lås in '+kort(n),S.duel?'':last?'Då är du ikapp.':'Du är i mål! De andra får spela klart rundan.'))+more(risk);
  if(last)return more(`Du behöver ${kort(S.goal-p.c.length)} till för att komma ikapp`)+bank('Sluta här','Då kan du inte vinna.');
- return (ace?'':more('Gissar du fel tappar du '+kort(n)))+bank(`Lås in ${kort(n)} och avsluta turen`);
+ return more(risk)+bank(`Lås in ${kort(n)} och avsluta turen`);
 }
 // valet byter bara ut rutan och knapparna, så att resultatet ligger still för alla
 function picked(){if(tense&&!tense.open)return;const b=$('#bd'),a=$('#acts');if(!b||!a)return render();b.innerHTML=!mine()||ready()&&dj()?board():'';a.innerHTML=moves();
@@ -1728,11 +1737,11 @@ function picked(){if(tense&&!tense.open)return;const b=$('#bd'),a=$('#acts');if(
  swapIn('#chips',chips());dress()}
 function result(me){
  const p=S.p[S.t],s=S.cur,h=S.hit||{},both=h.a&&h.t,ace=S.res&&both&&h.y;
- const mark=(ok,l)=>`<span class="chip">${ok?'✓':'✗'} ${l}</span>`;
+ const said=(ok,l,v)=>`<li class="${ok?'yes':v?'':'nix'}"><i aria-hidden="true">${ok?'✓':v?'✗':'–'}</i><span><small>${l}</small>${v?esc(v):'Ingen gissning'}</span></li>`;
  const lost=S.lost?` Du tappade ${S.lost} ${S.lost>1?'olåsta':'olåst'} kort.`:'';
  const won2=both?`<div class="toast">${me?'':esc(p.n)+' får '}${h.y?'+1 bytespollett och +1 säkringspollett!':'+1 bytespollett!'}</div>`:'';
  const side=(me?`<h2 role="status">${S.res?(S.out?'Tiden är ute, men platsen var rätt!':ace?'Full träff!':'Rätt plats!'):(S.out?'Tiden är ute!':'Fel plats.')+lost}</h2>`:'')+
-  (h.any?`<div class="row">${mark(h.a,'Artist')}${mark(h.t,'Titel')}${mark(h.y,'Exakt år')}</div>`:'')+won2+(me?'':tipText())+(loud()&&!far()?`<button class="hear" data-a="hear">${hearText()}</button>`:'');
+  (h.any?`<h3 class="said-h">${me?'Du':esc(p.n)} gissade</h3><ul class="said">${said(h.a,'Artist',h.ga)}${said(h.t,'Låt',h.gt)}${said(h.y,'År',h.gy)}</ul>`:'')+won2+(me?'':tipText())+(loud()?`<button class="hear" data-a="hear">${hearText()}</button>`:'');
  return `<div id="bd">${!me||ready()&&dj()?board():''}</div><div class="facit">${card(s,'big '+(S.res?'':'no'))}${side?`<div class="side">${side}</div>`:''}</div>`+
   `<div id="acts">${moves()}</div>`;
 }
@@ -1936,7 +1945,7 @@ function answer(out){
  const l=p.c[i-1],r=p.c[i];
  S.tip={y:G.y.trim(),l:i!==null&&l?l.y:0,r:i!==null&&r?r.y:0};
  S.out=!!out;S.end=0;S.res=i!==null&&(!l||l.y<=s.y)&&(!r||s.y<=r.y);
- S.hit={any:!!(G.a+G.t+G.y).trim(),a:okArtist(G.a,s.a),t:okTitle(G.t,s.t),y:+G.y===s.y};
+ S.hit={any:!!(G.a+G.t+G.y).trim(),a:okArtist(G.a,s.a),t:okTitle(G.t,s.t),y:+G.y===s.y,ga:G.a.trim(),gt:G.t.trim(),gy:G.y.trim()};
  if(S.res){p.c.splice(i,0,s);S.pend.push(id(s))}
  else{S.lost=S.pend.length;p.c=p.c.filter(c=>!S.pend.includes(id(c)));S.pend=[]}
  if(S.year)judge();
@@ -2274,7 +2283,7 @@ const placed=()=>!!S.tip&&!!(S.tip.l||S.tip.r);
 const steps=ms=>{const o=[];for(let t=0;t<ms-60;){const l=250-165*(t/ms);o.push([t,Math.min(l,ms-t)]);t+=l}return o}; // pulserna kommer allt tätare
 function nerv(swap){
  const D=nervMs(),off=S.at?S.at-Date.now()-P.skew:D;
- if(document.hidden||!placed()||P.clocked&&off<-1500){swap();return}
+ if(document.hidden||!placed()||P.clocked&&off<-1500){swap();recap();return}
  if(tense)tense.drop();
  const left=P.clocked?Math.min(D,Math.max(500,off)):D,w=$('#nerv'),n=stake(),ok=S.res,me=mine(),name=esc(S.p[S.t].n),nb=(y,s)=>y?`<div class="nb ${s}"><div class="card" style="--h:${hue(y)}"><b>${y}</b></div></div>`:'';
  w.className='';w.style.cssText=`--hot:${hotOf(n)}`;
@@ -2285,15 +2294,15 @@ function nerv(swap){
  const it=tense={open:false,turned:false,drop,end(){turn1();show1();drop()}};
  if(app.contains(document.activeElement))document.activeElement.blur(); // tangentbordet ska inte ligga i vägen
  if(pass.open)pass.close();if(mineOpen)flap(false);
- w.hidden=false;app.inert=true;if(loud())clip.muted=true;
+ w.hidden=false;app.inert=true;
  function drop(){
   if(gone)return;gone=true;T.forEach(clearTimeout);if(snd)snd.stop();if(tense===it)tense=null;
-  clip.muted=false;app.inert=false;w.hidden=true;w.innerHTML='';const f=$('.facit .card');if(f)f.style.visibility='';
+  app.inert=false;w.hidden=true;w.innerHTML='';const f=$('.facit .card');if(f)f.style.visibility='';
+  recap();
  }
  function turn1(){if(step<1){step=1;it.open=true;swap();if(!gone)app.dataset.nerv=1}} // vyn under, medan den inte syns
  function show1(){ // kortet vänds
   if(gone||step>1)return;step=2;it.turned=true;
-  clip.muted=false;
   if(fx&&ac.state=='running'&&!hush())fx.verdict(ac.currentTime+.01,ok,n+1);
   w.classList.add('flip',ok?'good':'bad');say.textContent=ok?'Rätt!':'Fel!';
   cheer();
@@ -2360,7 +2369,7 @@ function dress(){
 // ---------- party: mobilerna delar läget via Firebase ----------
 // parties/KOD: name, host, goal, time, pl (spelare), g (läget), play (när hosten startade låten), live (det som gissas just nu), yg (årsgissningarna)
 const DB='https://latlinjen-default-rtdb.europe-west1.firebasedatabase.app/parties/',OLD=12*36e5;
-const VER=SONGS.length+'-'+[...SONGS.map(s=>s.k).join('')].reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,7)+'-7'; // siffran sist höjs när partyläget ändras, så att gamla och nya sidor inte blandas
+const VER=SONGS.length+'-'+[...SONGS.map(s=>s.k).join('')].reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,7)+'-8'; // siffran sist höjs när partyläget ändras, så att gamla och nya sidor inte blandas
 const rnd=()=>Math.random().toString(36).slice(2,10),NOW={'.sv':'timestamp'};
 const here=i=>{const p=P.d.pl&&P.d.pl[i];return!!p&&!p.x};
 const crew=()=>Object.keys(P.d.pl||{}).filter(here).sort((a,b)=>(b==P.d.host)-(a==P.d.host)||P.d.pl[a].j-P.d.pl[b].j||(a<b?-1:1));
@@ -2454,7 +2463,7 @@ function guard(){
  if(P.lost&&Date.now()-P.lost>2500)net(true);
  if(Date.now()-P.beat>45e3)listen();
 }
-const wake=()=>{if(document.hidden){if(P)P.stale=true;return}if(P){listen();awake()}tick()};
+const wake=()=>{if(document.hidden){if(P)P.stale=true;return}if(P){listen();awake();setTimeout(recap,700)}tick()};
 document.addEventListener('visibilitychange',wake);
 addEventListener('online',()=>P&&listen());
 async function clock(){ // hur mycket mobilens klocka skiljer sig från databasens
@@ -2527,13 +2536,14 @@ function paint(){ // ritar bara om det som ändrats, så att den som skriver int
 const b36=a=>a.map(c=>SONGS.indexOf(c).toString(36).padStart(2,'0')).join('');
 const un36=s=>(String(s||'').match(/../g)||[]).map(x=>SONGS[parseInt(x,36)]).filter(Boolean);
 const pack=()=>JSON.stringify({r:S.rev,w:S.w,by:S.by,id:S.gid,n:S.n,t:S.t,goal:S.goal,time:S.time,win:S.win,duel:S.duel,res:S.res,out:S.out,lost:S.lost,at:S.at,why:S.why,pv:S.pv,pk:S.pick,hit:S.hit,yg:S.yg,tip:S.tip,year:S.year?1:0,ev:S.ev&&{...S.ev,s:b36([S.ev.s])},cur:b36([S.cur]),pend:b36(S.pend.map(x=>BY.get(x))),deck:b36(S.deck),p:S.p.map(p=>[p.id,p.n,b36(p.c),p.b,p.l,p.m])});
+const hitOf=h=>{h=h||{};const s=k=>String(h[k]||'').slice(0,60);return{any:!!h.any,a:!!h.a,t:!!h.t,y:!!h.y,ga:s('ga'),gt:s('gt'),gy:s('gy')}};
 function unpack(str){
  let o;try{o=JSON.parse(str)}catch(e){}
  if(!o||!Array.isArray(o.p))return null;
  const int=(x,hi=1e9)=>Math.min(hi,Math.max(0,Math.trunc(+x)||0)),e=o.ev,es=e&&un36(e.s)[0],cur=un36(o.cur)[0];
  const p=o.p.map(([i,n,c,b,l,m])=>({id:String(i),n:String(n).slice(0,14),c:un36(c),b:int(b),l:int(l),m:int(m,MARKS-1)}));
  if(!p.length||!cur)return null;
- return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),duel:Array.isArray(o.duel)&&o.duel.length?o.duel.map(String).filter(i=>p.some(x=>x.id===i)):null,res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),at:int(o.at,9e12),why:String(o.why||''),pick:o.pk=='more'||o.pk=='bank'?o.pk:null,pv:o.pv==null?null:int(o.pv,p.length-1),hit:o.hit||{},yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,year:!!o.year,tip:o.tip?{y:String(o.tip.y||'').slice(0,4),l:int(o.tip.l,9999),r:int(o.tip.r,9999)}:null,
+ return{rev:int(o.r),w:String(o.w),by:String(o.by),gid:String(o.id),n:int(o.n),t:int(o.t,p.length-1),goal:int(o.goal,99)||10,time:int(o.time,600),win:o.win==null?null:int(o.win,p.length-1),duel:Array.isArray(o.duel)&&o.duel.length?o.duel.map(String).filter(i=>p.some(x=>x.id===i)):null,res:o.res==null?null:!!o.res,out:!!o.out,lost:int(o.lost),at:int(o.at,9e12),why:String(o.why||''),pick:o.pk=='more'||o.pk=='bank'?o.pk:null,pv:o.pv==null?null:int(o.pv,p.length-1),hit:hitOf(o.hit),yg:Array.isArray(o.yg)?o.yg.filter(Array.isArray).map(([i,y,w])=>[int(i,p.length-1),int(y,9999),int(w,2)]):null,year:!!o.year,tip:o.tip?{y:String(o.tip.y||'').slice(0,4),l:int(o.tip.l,9999),r:int(o.tip.r,9999)}:null,
   ev:es?{id:String(e.id),k:e.k=='lock'?'lock':'swap',s:es,who:int(e.who,p.length-1),c:int(e.c)}:null,cur,pend:un36(o.pend).map(id),deck:un36(o.deck),p,sel:null,g:{a:'',t:'',y:''},heard:false,end:0};
 }
 function commit(){S.rev=(S.rev||0)+1;S.w=P.me+rnd();S.by=P.me;P.d.g=pack();push();follow();scout();jam()}
@@ -2743,7 +2753,7 @@ function wanted(){
 }
 async function scout(){
  const q=P;if(!q||q.scouting||!klipp()||!dj())return;q.scouting=true;
- await null;mend(q);
+ await null;mend(q);prep();
  let row=[]; // saknas många i rad är det något fel hos Deezer, och då stryks inga låtar
  try{
   for(let s;P===q&&(s=wanted());){
@@ -2755,7 +2765,7 @@ async function scout(){
     }
     keepClips();
    }catch(e){q.clipErr=(q.clipErr||0)+1;clipIn(q);await wait(Math.min(1500*q.clipErr,10e3));continue}
-   clipIn(q);await wait(120);
+   clipIn(q);prep();await wait(120);
   }
  }finally{q.scouting=false}
 }
@@ -2773,30 +2783,90 @@ function clipIn(q){ // något om klippen har ändrats: visa det på hostens skä
  const e=$('.stage.next');if(e&&ready()&&e.className!=='stage '+stage().c)picked();
 }
 
+// ---------- mjuka slut och dov låt efter svaret ----------
+// iPhone låter inte webbsidor ändra volymen på ett klipp. Därför görs två egna versioner av klippet i förväg:
+// hq = samma låt som tonar ut i slutet, dov = bara basen och det mörka, som från rummet bredvid. Går det inte att hämta filen spelas klippet som det är.
+const BAKED=new Map(),k0=()=>S&&S.cur.k;
+const VOL=(()=>{try{const a=new Audio();a.volume=.5;return a.volume===.5}catch(e){return false}})();
+function wav(chs,rate){
+ const n=chs[0].length,c=chs.length,v=new DataView(new ArrayBuffer(44+n*c*2)),o=new Int16Array(v.buffer,44),s=(p,t)=>[...t].forEach((x,i)=>v.setUint8(p+i,x.charCodeAt(0)));
+ s(0,'RIFF');v.setUint32(4,36+n*c*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,rate,true);v.setUint32(28,rate*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*c*2,true);
+ for(let j=0;j<c;j++){const d=chs[j];for(let i=0;i<n;i++){const x=d[i];o[i*c+j]=(x>1?1:x<-1?-1:x)*32767}}
+ return URL.createObjectURL(new Blob([v.buffer],{type:'audio/wav'}));
+}
+const ramp=(d,rate,a,b)=>{const n=d.length,A=Math.round(a*rate),B=Math.round(b*rate);for(let i=0;i<A&&i<n;i++)d[i]*=Math.sin(i/A*Math.PI/2)**2;for(let i=0;i<B&&i<n;i++)d[n-1-i]*=Math.sin(i/B*Math.PI/2)**2};
+function bake(k,u){ // ger samma svar om det redan är på gång
+ const was=BAKED.get(k);if(was)return was.job;
+ const o={hq:'',dov:''};BAKED.set(k,o);
+ while(BAKED.size>3){const[x,y]=BAKED.entries().next().value;BAKED.delete(x);y.old=true;setTimeout(()=>[y.hq,y.dov].forEach(z=>z&&URL.revokeObjectURL(z)),3e4)}
+ return o.job=(async()=>{
+  try{
+   const Off=window.OfflineAudioContext||window.webkitOfflineAudioContext,r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 0;
+   const b=await new Off(2,1,44100).decodeAudioData(await r.arrayBuffer()),rate=b.sampleRate;
+   const f=new Off(1,b.length,rate),src=f.createBufferSource(),p=[0,1].map(()=>{const q=f.createBiquadFilter();q.type='lowpass';q.frequency.value=420;q.Q.value=.7;return q});
+   src.buffer=b;src.connect(p[0]).connect(p[1]).connect(f.destination);src.start();
+   const d=await f.startRendering(),m=d.getChannelData(0);let top=0;for(let i=0;i<m.length;i++)top=Math.max(top,Math.abs(m[i]));
+   const g=Math.min(3,.75/(top||1));for(let i=0;i<m.length;i++)m[i]*=g;
+   ramp(m,rate,1.4,1.8);
+   const chs=Array.from({length:Math.min(2,b.numberOfChannels)},(_,i)=>b.getChannelData(i));chs.forEach(c=>ramp(c,rate,.05,2.6));
+   if(o.old)return null;
+   o.b=b;o.d=d;o.hq=wav(chs,rate);o.dov=wav([m],rate);return o;
+  }catch(e){BAKED.delete(k);return null}
+ })();
+}
+function prep(){ // hosten gör i ordning nästa klipp medan alla väntar
+ if(!P||!S||!loud()||!dj()||S.win!=null)return;
+ const s=S.res===null?S.cur:ready()&&ahead().win==null?ahead().cur:null,c=s&&fresh(s)&&CLIP.get(s.k);
+ if(c&&!BAKED.has(s.k)&&!(c.nej>1)){c.nej=(c.nej||0)+1;bake(s.k,c.u)}
+}
+// tonar ut det som spelas. Resten av låten spelas från minnet med volymen på väg ner, så att nästa ljud kan börja direkt.
+let fading=0;
+const unfade=()=>{clearInterval(fading);fading=0;if(VOL)clip.volume=1};
+function fade(sec,keep){
+ if(clip.paused){unfade();return}
+ const buf=now.b&&(now.rec?now.b.d:now.b.b);unfade();
+ if((!keep||!VOL)&&buf&&ac&&ac.state=='running')try{
+  const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime;
+  s.buffer=buf;s.connect(g).connect(ac.destination);g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(0,t+.02,sec/4);
+  s.start(t,Math.min(clip.currentTime,buf.duration-.05));s.stop(t+sec*1.5);clip.pause();return;
+ }catch(e){}
+ if(!VOL){if(!keep)clip.pause();return}
+ const t0=performance.now();
+ fading=setInterval(()=>{const x=Math.min(1,(performance.now()-t0)/sec/1000);clip.volume=Math.cos(x*Math.PI/2)**2;if(x>=1){clip.pause();unfade()}},30);
+}
+// när svaret har visats kommer låten tillbaka dovt och går runt tills nästa låt
+function recap(){
+ if(!P||!S||S.res===null||S.win!=null||!loud()||tense||document.hidden||!armed||now.k!==songKey()||!now.quiet||now.again||now.rec)return;
+ if(!now.b||!now.b.dov){now.wish=true;return}
+ unfade();now.wish=false;now.rec=true;clip.loop=true;clip.src=now.b.dov;clip.play().catch(()=>{now.rec=false});
+}
+
 // ---------- uppspelningen ----------
 const lead=()=>far()?LEAD:0,since=()=>Date.now()+P.skew-P.d.play.at-lead(); // ms sedan låten började
 function follow(){
- if(!loud()||!S||S.win!=null&&!now.k)return stopClip();
+ if(!loud()||!S||S.win!=null)return stopClip();
  const y=P.d.play,k=songKey();
  if(now.k&&now.k!==k)stopClip();
- if(!far()&&S.res!==null&&now.k&&!now.quiet){now.quiet=now.begun=true;clearTimeout(due);clip.pause()} // Live: svaret ska höras utan låten
+ if(S.res!==null&&now.k===k&&!now.quiet){now.quiet=now.begun=true;clearTimeout(due);fade(.9)} // svaret ska höras utan låten
  if(now.k===k||!y||y.k!==k||typeof y.u!='string'||!/^https:\/\/[\w.-]+\.(dzcdn\.net|deezer\.com)\//.test(y.u))return;
  const late=P.clocked&&typeof y.at=='number'?since():0;
  now={k,u:y.u,d:+y.d||0,tries:0,begun:S.res!==null||late>26e3,quiet:S.res!==null};off='';
- clip.src=now.u;
+ const b=BAKED.get(k0());if(b&&b.hq)now.b=b;else bake(k0(),now.u).then(b=>{if(now.k===k&&b){now.b=b;if(now.wish)recap()}});
+ clip.src=now.b&&!now.quiet?now.b.hq:now.u;
  if(now.begun)return paintClip(); // kom in för sent, men kan spela klippet själv
  const ms=Math.min(lead(),Math.max(0,-late)),go=()=>startClip(late>3e3?late/1000:0);
  clearTimeout(due);if(ms)due=setTimeout(go,ms);else go();
 }
 function startClip(from=0){
- const k=now.k;if(!k||now.quiet&&!now.again&&!far())return;
- if(clip.src!==now.u)clip.src=now.u;
- if(!tense)clip.muted=false;
+ const k=now.k;if(!k||now.quiet&&!now.again)return;
+ unfade();now.rec=now.out=false;clip.loop=false;
+ const hq=now.b&&now.b.hq&&!now.raw&&(now.quiet||!now.begun||clip.src===now.b.hq||clip.paused)?now.b.hq:'',src=hq||now.u;
+ if(clip.src!==src)clip.src=src;
  try{clip.currentTime=from}catch(e){}
  try{if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:'Hemlig låt',artist:'SpinStreak'})}catch(e){}
  return clip.play().then(()=>{armed=true;off='';session();paintClip()},e=>{
   if(now.k!==k||e.name=='AbortError')return;
-  if(e.name=='NotAllowedError'){armed=false;off='blocked';if(document.hidden)now.k='';session();paintClip()}else lostClip(k);
+  if(e.name=='NotAllowedError'){armed=false;off='blocked';if(document.hidden)now.k='';session();paintClip()}else if(hq){now.raw=true;startClip(from)}else lostClip(k);
  });
 }
 async function lostClip(k){ // adressen kan ha gått ut: hämta en ny och prova igen
@@ -2811,17 +2881,21 @@ async function lostClip(k){ // adressen kan ha gått ut: hämta en ny och prova 
 function replay(){if(!now.k)return;now.tries=0;startClip()}
 // Live: hosten kan höra låten igen när svaret har visats, och den som har tur kan be hostens mobil att spela om klippet
 const hearText=()=>now.again&&!clip.paused?'<b aria-hidden="true">■</b>Stoppa låten':'<b aria-hidden="true">▶</b>Hör låten';
-function hear(){if(!now.k)return;if(now.again&&!clip.paused)return clip.pause();now.again=true;clip.muted=false;replay()}
+function hear(){if(!now.k)return;if(now.again&&!clip.paused){now.again=false;return fade(.5)}if(now.rec)fade(.3);now.again=true;replay()}
 function again1(b){
  if(Date.now()+P.skew-(P.rqAt||0)<1500)return;
  P.rqAt=Date.now()+P.skew;P.rq=rnd();share(true);heard();
  const s=b.querySelector('svg');if(s&&!calm)s.animate([{rotate:'0deg'},{rotate:'-360deg'}],{duration:600,easing:'cubic-bezier(.3,0,.3,1)'});
 }
-function stopClip(){clearTimeout(due);if(!now.k)return;now={k:''};off='';clip.pause()}
-clip.addEventListener('error',()=>{if(now.k&&!clip.src.startsWith('data:'))lostClip(now.k)});
+function stopClip(){clearTimeout(due);if(!now.k)return;fade(.6);now={k:''};off=''}
+clip.addEventListener('error',()=>{if(now.k&&!/^(data|blob):/.test(clip.src))lostClip(now.k)});
+clip.addEventListener('ended',()=>{if(now.again){now.again=false;recap()}});
 clip.addEventListener('playing',()=>{now.begun=true});
 ['playing','pause','ended'].forEach(t=>clip.addEventListener(t,()=>paintClip()));
-clip.addEventListener('timeupdate',()=>{const b=$('.replay');if(b)b.style.setProperty('--p',clipAt())});
+clip.addEventListener('timeupdate',()=>{
+ // klippet är inte tonat i förväg: tona ut det när det snart är slut
+ const left=clip.duration-clip.currentTime;if(now.k&&!clip.paused&&!now.rec&&!now.out&&clip.src===now.u&&left<2.2&&left>.3){now.out=true;fade(left-.1,true)}
+ const b=$('.replay');if(b)b.style.setProperty('--p',clipAt())});
 function paintClip(){
  if(!P||!loud())return;
  if(!S)return void(P.on&&lobbyRender());
